@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant P0 as 浏览器 Shell
+    participant P1 as 通知服务
+    participant P2 as PostgreSQL
+    P0->>P1: 登录后建立 SSE
+    P1->>P0: 连接已就绪
+    P0->>P1: 查询通知与未读数
+    P1->>P2: 按当前用户查询
+    P2->>P1: 返回已保存的通知
+    P1->>P0: 返回列表与未读数
+    P1->>P0: 在线期间推送新事件
+    P0->>P1: 断线重连后再次查询
