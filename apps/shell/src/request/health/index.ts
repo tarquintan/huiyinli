@@ -1,8 +1,7 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 
-import { getHealth } from "../api/health";
-
-const healthKey = ["health"] as const; // 保持原缓存键不变
+import { healthKey } from "@/request/health/query-keys";
+import { getHealth } from "@/request/health/records";
 
 export function healthOptions() {
   return queryOptions({
@@ -12,8 +11,4 @@ export function healthOptions() {
     gcTime: 300_000, // 无订阅者后保留 5 分钟
     retry: false, // 便于观察手动重连
   });
-}
-
-export function useHealth() {
-  return useQuery(healthOptions()); // 让组件订阅同一条缓存
 }

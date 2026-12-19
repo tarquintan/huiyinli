@@ -1,12 +1,7 @@
-import { useHealth } from "./queries/health";
+import { ServerTime } from "@/components/health/status/server-time";
+import { useHealth } from "@/hooks/use-health";
 
-function ServerTime() {
-  const { data } = useHealth(); // 与 App 使用相同的 QueryClient 和查询键
-  if (!data) return null;
-  return <p>服务器时间：{new Date(data.timestamp).toLocaleString()}</p>;
-}
-
-function App() {
+export function HealthPage() {
   const {
     data, // 接口返回的数据，自动推导为 HealthResponse | undefined
     error, // 请求失败时的错误对象
@@ -53,5 +48,3 @@ function App() {
     </main>
   );
 }
-
-export default App;
