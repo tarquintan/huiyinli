@@ -1,0 +1,14 @@
+sequenceDiagram
+    participant P0 as 小红
+    participant P1 as 动态服务
+    participant P2 as RabbitMQ
+    participant P3 as 通知服务
+    participant P4 as 小明
+    P0->>P1: 点赞
+    P1->>P2: 提交后发事件
+    P1->>P0: 点赞成功
+    P2->>P3: 投递点赞事件
+    P3->>P2: 入库后 ACK
+    P3->>P4: SSE 提醒
+    P4->>P3: 查询未读数
+    P3->>P4: 返回最新数量
