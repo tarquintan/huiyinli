@@ -1,5 +1,7 @@
 # 03 回音里｜微前端与 TanStack 分工
 
+> 2026-12-19 更新：前两节记录初次学习的代码。目录重构后的路径和查询调用关系见下方「当前 Shell 与路径别名」。
+
 ## 把每个库用在合适的页面
 
 | 工具    | npm 包                  | 第一项练习                           |
@@ -86,6 +88,248 @@ function ServerTime() {
 [文件路由与公共布局](03-01-TanStack-Router入门.md) 先在 Shell 练习 / 和 /health。下表记录后续微前端的页面归属。
 
 [第二课：嵌套路由与布局](03-02-嵌套路由与布局.md) 练习 /settings 及其个人资料子页面，观察不同层级的布局状态。
+
+[第三课：无路径布局与组件分层](03-03-无路径布局与组件分层.md) 已将页面、布局和可复用组件移出路由目录。社区导航由 CommunityLayout 持有，账号页由 AuthLayout 提供独立布局。
+
+## 目录约定
+
+组件文件用 kebab-case，导出组件用 PascalCase。目录式 routes/ 只承载路由声明、参数、数据预加载和守卫。组件放在路由树外，不在 routes/ 下另建 -components、-hooks 或 -schemas。
+
+### 当前 Shell 与路径别名
+
+现有 12 个组件已归入 auth、core、health、home、settings。应用入口由 components/providers/app-providers.tsx 组合 Provider。旧的 pages、layouts、api、queries 已移除。路由结构使用目录入口，六个公开 URL 保持不变。
+
+![健康检查的目录与调用关系](图解/03-健康检查调用.png)
+
+在 apps/shell 下，Vite 的 resolve.alias 用 fileURLToPath 和 import.meta.url 解析 src 的绝对路径。tsconfig.app.json 与 tsconfig.json 用 paths 将 `@/*` 映射到 `./src/*`。导入本应用模块时写成：
+
+```ts
+import { useHealth } from "@/hooks/use-health"; // 健康检查 Hook
+import { healthOptions } from "@/request/health"; // 复用查询配置
+```
+
+该别名仅属于 Shell。未来公共组件通过工作区包名 @huiyinli/ui 引用。生成文件 routeTree.gen.ts 由插件维护，保留其中的相对导入。
+
+参考 [Vite resolve.alias](https://vite.dev/config/shared-options#resolve-alias) · [TypeScript paths](https://www.typescriptlang.org/tsconfig/paths.html)
+
+### 按功能组织 Shell（包含后续规划）
+
+以下展示现有模块和未来扩展。未实现的模块按需创建。
+
+```text
+apps/shell/src/
+├── assets/
+│   ├── fonts/
+│   ├── icons/
+│   └── images/
+├── atoms/
+│   ├── chat/
+│   │   └── active-room.ts
+│   ├── feed/
+│   │   └── new-post-count.ts
+│   ├── notification/
+│   │   └── connection.ts
+│   ├── app-header.ts
+│   ├── media-query.ts
+│   ├── session.ts
+│   └── theme.ts
+├── components/
+│   ├── auth/
+│   │   ├── fields/
+│   │   ├── login/
+│   │   │   └── login-page.tsx
+│   │   ├── register/
+│   │   │   └── register-page.tsx
+│   │   ├── password/
+│   │   └── shell/
+│   │       └── auth-layout.tsx
+│   ├── core/
+│   │   ├── actions/
+│   │   ├── content/
+│   │   ├── data-table/
+│   │   ├── data-visualization/
+│   │   ├── feedback/
+│   │   ├── filters/
+│   │   ├── forms/
+│   │   ├── icons/
+│   │   ├── navigation/
+│   │   │   └── community-nav.tsx
+│   │   ├── overlays/
+│   │   └── shell/
+│   │       ├── community-layout.tsx
+│   │       └── root-layout.tsx
+│   ├── chat/
+│   │   ├── composer/
+│   │   ├── message/
+│   │   └── room/
+│   ├── feed/
+│   │   ├── comment/
+│   │   │   ├── editor/
+│   │   │   └── list/
+│   │   ├── post/
+│   │   │   ├── actions/
+│   │   │   ├── card/
+│   │   │   ├── detail/
+│   │   │   └── editor/
+│   │   ├── ranking/
+│   │   └── timeline/
+│   ├── health/
+│   │   ├── status/
+│   │   │   └── server-time.tsx
+│   │   └── health-page.tsx
+│   ├── home/
+│   │   ├── widgets/
+│   │   └── home-page.tsx
+│   ├── providers/
+│   │   ├── app-providers.tsx
+│   │   └── theme-provider.tsx
+│   ├── notification/
+│   │   ├── center/
+│   │   ├── dropdown/
+│   │   └── inbox/
+│   ├── settings/
+│   │   ├── overview/
+│   │   │   └── settings-overview.tsx
+│   │   ├── preferences/
+│   │   ├── profile/
+│   │   │   └── profile-page.tsx
+│   │   ├── security/
+│   │   └── shell/
+│   │       └── settings-layout.tsx
+│   └── shared/
+│       ├── avatar/
+│       ├── time/
+│       └── user/
+├── constants/
+│   ├── route.ts
+│   └── route-visibility.ts
+├── hooks/
+│   ├── auth/
+│   │   ├── use-login.ts
+│   │   └── use-register.ts
+│   ├── chat/
+│   │   └── use-chat-socket.ts
+│   ├── feed/
+│   │   ├── comments/
+│   │   │   └── use-comments.ts
+│   │   └── posts/
+│   │       ├── use-posts.ts
+│   │       └── use-publish-post.ts
+│   ├── notification/
+│   │   └── use-notification-stream.ts
+│   ├── use-health.ts
+│   ├── use-media-query.ts
+│   ├── use-theme.ts
+│   └── use-websocket.ts
+├── lib/
+│   ├── auth/
+│   ├── navigation/
+│   ├── realtime/
+│   ├── api-client.ts
+│   ├── api-error.ts
+│   ├── date-time.ts
+│   ├── query-client.ts
+│   └── router.ts
+├── request/
+│   ├── auth/
+│   │   ├── index.ts
+│   │   ├── query-keys.ts
+│   │   └── records.ts
+│   ├── chat/
+│   │   └── messages/
+│   │       ├── index.ts
+│   │       ├── query-keys.ts
+│   │       └── records.ts
+│   ├── feed/
+│   │   ├── comments/
+│   │   │   ├── index.ts
+│   │   │   ├── query-keys.ts
+│   │   │   └── records.ts
+│   │   └── posts/
+│   │       ├── index.ts
+│   │       ├── query-keys.ts
+│   │       └── records.ts
+│   ├── health/
+│   │   ├── index.ts
+│   │   ├── query-keys.ts
+│   │   └── records.ts
+│   ├── notification/
+│   │   ├── index.ts
+│   │   ├── query-keys.ts
+│   │   └── records.ts
+│   └── user/
+│       ├── index.ts
+│       ├── query-keys.ts
+│       └── records.ts
+├── routes/
+│   ├── __root.tsx
+│   ├── _auth/
+│   │   ├── route.tsx
+│   │   ├── login/
+│   │   │   └── index.tsx
+│   │   └── register/
+│   │       └── index.tsx
+│   └── _community/
+│       ├── route.tsx
+│       ├── index.tsx
+│       ├── health/
+│       │   └── index.tsx
+│       ├── posts/
+│       │   ├── index.tsx
+│       │   └── $postId/
+│       │       ├── index.tsx
+│       │       └── edit.tsx
+│       ├── settings/
+│       │   ├── route.tsx
+│       │   ├── index.tsx
+│       │   └── profile/
+│       │       └── index.tsx
+│       ├── chat/
+│       │   └── index.tsx
+│       ├── notifications/
+│       │   └── index.tsx
+│       └── users/
+│           └── $userId/
+│               └── index.tsx
+├── main.tsx
+└── routeTree.gen.ts
+```
+
+#### 归属和命名
+
+- 组件按业务和子功能归档，应用框架放 core/shell，shadcn/ui 基础控件放 packages/ui，应用层组合控件按能力放 core，跨业务展示放 shared，上下文组合放 providers。
+- 自定义 Hook 统一放 hooks/，文件名用 use- 开头的 kebab-case，例如 use-health.ts 导出 useHealth。通用 Hook 直接放根层，复杂业务再按功能细分。
+- 原 api/ 与 queries/ 的请求和查询配置合并到 request/。每个模块的 records.ts 放接口函数，query-keys.ts 放缓存键，index.ts 组织查询选项和导出。useHealth 从 queries/health.ts 分离到 hooks/use-health.ts。
+- atoms/theme.ts 保存主题偏好，hooks/use-theme.ts 暴露读取和切换接口，components/providers/theme-provider.tsx 负责同步系统主题与根元素的 dark 类。
+- 第一批只迁移现有功能，保留 6 个 URL 和原查询键。后续增加动态详情等路由时继续使用目录式路由。
+
+#### 独立 UI 工作区（接入 shadcn 时创建）
+
+根工作区已匹配 packages/*。当前 packages 目录为空，Shell 通过 @/index.css 引入应用样式。以下为目标布局，沿用独立的 theme/ 目录。
+
+```text
+packages/ui/
+├── components.json
+├── package.json              @huiyinli/ui
+├── tsconfig.json
+└── src/
+    ├── components/
+    │   ├── button.tsx
+    │   ├── dialog.tsx
+    │   └── input.tsx
+    ├── lib/
+    │   └── cn.ts
+    └── theme/
+        └── globals.css
+```
+
+- UI 包只依赖通用展示能力，不引用应用的路由、登录会话、请求或业务状态。Shell、Feed、Message 通过工作区包名使用组件。应用中不再维护另一套 shared/ui。
+- 业务组合留在应用中。例如 UI 包提供 Button、Input，Shell 的 auth 模块组合登录表单并处理提交。Shell 的 shared 仅放应用内多处复用的业务展示。
+- theme/globals.css 维护共享的 Tailwind 入口与主题变量。Shell 管理 Jotai 偏好、跟随系统和主题切换。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
+- 计划在 apps/shell 和 packages/ui 各自配置 components.json，保持 style、iconLibrary 和 baseColor 一致。两者的 tailwind.css 分别指向 ../../packages/ui/src/theme/globals.css 和 src/theme/globals.css。aliases.ui 指向 @huiyinli/ui/components，aliases.utils 指向 @huiyinli/ui/lib/cn，并通过包 exports 暴露对应路径及样式入口。
+- 先用健康页刷新按钮验证跨包导入、样式及禁用状态，再逐步引入其他组件。
+
+参考 [shadcn Monorepo](https://ui.shadcn.com/docs/monorepo) · [主题](https://ui.shadcn.com/docs/theming)
 
 ## 页面归属
 

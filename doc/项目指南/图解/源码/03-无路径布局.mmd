@@ -1,0 +1,9 @@
+flowchart TD
+  R["RootLayout · Outlet 与调试面板"] --> C["_community · CommunityLayout"]
+  R --> A["_auth · AuthLayout"]
+  C --> H["首页 / 与服务状态 /health"]
+  C --> S["SettingsLayout"]
+  S --> O["/settings"]
+  S --> P["/settings/profile"]
+  A --> L["/login"]
+  A --> G["/register"]

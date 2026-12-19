@@ -1,0 +1,10 @@
+flowchart TD
+  A["main.tsx · AppProviders 与 RouterProvider"] --> B["routes/_community/health/index.tsx · /health"]
+  B --> C["HealthPage"]
+  C --> D["ServerTime"]
+  C --> H["hooks/use-health.ts · useHealth"]
+  D --> H
+  H --> Q["request/health/index.ts · healthOptions"]
+  Q --> K["query-keys.ts · healthKey"]
+  Q --> F["records.ts · getHealth"]
+  F -->|需要网络请求时| S["GET /api/health · Vite → Hono"]
