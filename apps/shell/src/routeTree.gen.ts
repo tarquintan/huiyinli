@@ -9,137 +9,238 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as HealthRouteImport } from './routes/health'
-import { Route as SettingsRouteRouteImport } from './routes/settings/route'
-import { Route as SettingsIndexRouteImport } from './routes/settings/index'
-import { Route as SettingsProfileRouteImport } from './routes/settings/profile'
+import { Route as AuthRouteRouteImport } from './routes/_auth/route'
+import { Route as CommunityRouteRouteImport } from './routes/_community/route'
+import { Route as CommunityIndexRouteImport } from './routes/_community/index'
+import { Route as CommunitySettingsRouteRouteImport } from './routes/_community/settings/route'
+import { Route as AuthLoginIndexRouteImport } from './routes/_auth/login/index'
+import { Route as AuthRegisterIndexRouteImport } from './routes/_auth/register/index'
+import { Route as CommunityHealthIndexRouteImport } from './routes/_community/health/index'
+import { Route as CommunitySettingsIndexRouteImport } from './routes/_community/settings/index'
+import { Route as CommunitySettingsProfileIndexRouteImport } from './routes/_community/settings/profile/index'
 
-const IndexRoute = IndexRouteImport.update({
+const AuthRouteRoute = AuthRouteRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityRouteRoute = CommunityRouteRouteImport.update({
+  id: '/_community',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CommunityIndexRoute = CommunityIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => CommunityRouteRoute,
 } as any)
-const HealthRoute = HealthRouteImport.update({
-  id: '/health',
-  path: '/health',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SettingsRouteRoute = SettingsRouteRouteImport.update({
+const CommunitySettingsRouteRoute = CommunitySettingsRouteRouteImport.update({
   id: '/settings',
   path: '/settings',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => CommunityRouteRoute,
 } as any)
-const SettingsIndexRoute = SettingsIndexRouteImport.update({
+const AuthLoginIndexRoute = AuthLoginIndexRouteImport.update({
+  id: '/login/',
+  path: '/login/',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const AuthRegisterIndexRoute = AuthRegisterIndexRouteImport.update({
+  id: '/register/',
+  path: '/register/',
+  getParentRoute: () => AuthRouteRoute,
+} as any)
+const CommunityHealthIndexRoute = CommunityHealthIndexRouteImport.update({
+  id: '/health/',
+  path: '/health/',
+  getParentRoute: () => CommunityRouteRoute,
+} as any)
+const CommunitySettingsIndexRoute = CommunitySettingsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => SettingsRouteRoute,
+  getParentRoute: () => CommunitySettingsRouteRoute,
 } as any)
-const SettingsProfileRoute = SettingsProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => SettingsRouteRoute,
-} as any)
+const CommunitySettingsProfileIndexRoute =
+  CommunitySettingsProfileIndexRouteImport.update({
+    id: '/profile/',
+    path: '/profile/',
+    getParentRoute: () => CommunitySettingsRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/settings': typeof SettingsRouteRouteWithChildren
-  '/health': typeof HealthRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/': typeof SettingsIndexRoute
+  '/': typeof CommunityIndexRoute
+  '/settings': typeof CommunitySettingsRouteRouteWithChildren
+  '/login/': typeof AuthLoginIndexRoute
+  '/register/': typeof AuthRegisterIndexRoute
+  '/health/': typeof CommunityHealthIndexRoute
+  '/settings/': typeof CommunitySettingsIndexRoute
+  '/settings/profile/': typeof CommunitySettingsProfileIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/health': typeof HealthRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings': typeof SettingsIndexRoute
+  '/': typeof CommunityIndexRoute
+  '/login': typeof AuthLoginIndexRoute
+  '/register': typeof AuthRegisterIndexRoute
+  '/health': typeof CommunityHealthIndexRoute
+  '/settings': typeof CommunitySettingsIndexRoute
+  '/settings/profile': typeof CommunitySettingsProfileIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/settings': typeof SettingsRouteRouteWithChildren
-  '/health': typeof HealthRoute
-  '/settings/profile': typeof SettingsProfileRoute
-  '/settings/': typeof SettingsIndexRoute
+  '/_auth': typeof AuthRouteRouteWithChildren
+  '/_community': typeof CommunityRouteRouteWithChildren
+  '/_community/settings': typeof CommunitySettingsRouteRouteWithChildren
+  '/_community/': typeof CommunityIndexRoute
+  '/_auth/login/': typeof AuthLoginIndexRoute
+  '/_auth/register/': typeof AuthRegisterIndexRoute
+  '/_community/health/': typeof CommunityHealthIndexRoute
+  '/_community/settings/': typeof CommunitySettingsIndexRoute
+  '/_community/settings/profile/': typeof CommunitySettingsProfileIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/settings' | '/health' | '/settings/profile' | '/settings/'
-  fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/health' | '/settings/profile' | '/settings'
-  id:
-    | '__root__'
+  fullPaths:
     | '/'
     | '/settings'
-    | '/health'
-    | '/settings/profile'
+    | '/login/'
+    | '/register/'
+    | '/health/'
     | '/settings/'
+    | '/settings/profile/'
+  fileRoutesByTo: FileRoutesByTo
+  to:
+    '/' | '/login' | '/register' | '/health' | '/settings' | '/settings/profile'
+  id:
+    | '__root__'
+    | '/_auth'
+    | '/_community'
+    | '/_community/settings'
+    | '/_community/'
+    | '/_auth/login/'
+    | '/_auth/register/'
+    | '/_community/health/'
+    | '/_community/settings/'
+    | '/_community/settings/profile/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  SettingsRouteRoute: typeof SettingsRouteRouteWithChildren
-  HealthRoute: typeof HealthRoute
+  AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  CommunityRouteRoute: typeof CommunityRouteRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_community': {
+      id: '/_community'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof CommunityRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_community/': {
+      id: '/_community/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof CommunityIndexRouteImport
+      parentRoute: typeof CommunityRouteRoute
     }
-    '/health': {
-      id: '/health'
-      path: '/health'
-      fullPath: '/health'
-      preLoaderRoute: typeof HealthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/settings': {
-      id: '/settings'
+    '/_community/settings': {
+      id: '/_community/settings'
       path: '/settings'
       fullPath: '/settings'
-      preLoaderRoute: typeof SettingsRouteRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof CommunitySettingsRouteRouteImport
+      parentRoute: typeof CommunityRouteRoute
     }
-    '/settings/': {
-      id: '/settings/'
+    '/_auth/login/': {
+      id: '/_auth/login/'
+      path: '/login'
+      fullPath: '/login/'
+      preLoaderRoute: typeof AuthLoginIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_auth/register/': {
+      id: '/_auth/register/'
+      path: '/register'
+      fullPath: '/register/'
+      preLoaderRoute: typeof AuthRegisterIndexRouteImport
+      parentRoute: typeof AuthRouteRoute
+    }
+    '/_community/health/': {
+      id: '/_community/health/'
+      path: '/health'
+      fullPath: '/health/'
+      preLoaderRoute: typeof CommunityHealthIndexRouteImport
+      parentRoute: typeof CommunityRouteRoute
+    }
+    '/_community/settings/': {
+      id: '/_community/settings/'
       path: '/'
       fullPath: '/settings/'
-      preLoaderRoute: typeof SettingsIndexRouteImport
-      parentRoute: typeof SettingsRouteRoute
+      preLoaderRoute: typeof CommunitySettingsIndexRouteImport
+      parentRoute: typeof CommunitySettingsRouteRoute
     }
-    '/settings/profile': {
-      id: '/settings/profile'
+    '/_community/settings/profile/': {
+      id: '/_community/settings/profile/'
       path: '/profile'
-      fullPath: '/settings/profile'
-      preLoaderRoute: typeof SettingsProfileRouteImport
-      parentRoute: typeof SettingsRouteRoute
+      fullPath: '/settings/profile/'
+      preLoaderRoute: typeof CommunitySettingsProfileIndexRouteImport
+      parentRoute: typeof CommunitySettingsRouteRoute
     }
   }
 }
 
-interface SettingsRouteRouteChildren {
-  SettingsProfileRoute: typeof SettingsProfileRoute
-  SettingsIndexRoute: typeof SettingsIndexRoute
+interface AuthRouteRouteChildren {
+  AuthLoginIndexRoute: typeof AuthLoginIndexRoute
+  AuthRegisterIndexRoute: typeof AuthRegisterIndexRoute
 }
 
-const SettingsRouteRouteChildren: SettingsRouteRouteChildren = {
-  SettingsProfileRoute: SettingsProfileRoute,
-  SettingsIndexRoute: SettingsIndexRoute,
+const AuthRouteRouteChildren: AuthRouteRouteChildren = {
+  AuthLoginIndexRoute: AuthLoginIndexRoute,
+  AuthRegisterIndexRoute: AuthRegisterIndexRoute,
 }
 
-const SettingsRouteRouteWithChildren = SettingsRouteRoute._addFileChildren(
-  SettingsRouteRouteChildren,
+const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
+  AuthRouteRouteChildren,
+)
+
+interface CommunitySettingsRouteRouteChildren {
+  CommunitySettingsIndexRoute: typeof CommunitySettingsIndexRoute
+  CommunitySettingsProfileIndexRoute: typeof CommunitySettingsProfileIndexRoute
+}
+
+const CommunitySettingsRouteRouteChildren: CommunitySettingsRouteRouteChildren =
+  {
+    CommunitySettingsIndexRoute: CommunitySettingsIndexRoute,
+    CommunitySettingsProfileIndexRoute: CommunitySettingsProfileIndexRoute,
+  }
+
+const CommunitySettingsRouteRouteWithChildren =
+  CommunitySettingsRouteRoute._addFileChildren(
+    CommunitySettingsRouteRouteChildren,
+  )
+
+interface CommunityRouteRouteChildren {
+  CommunitySettingsRouteRoute: typeof CommunitySettingsRouteRouteWithChildren
+  CommunityIndexRoute: typeof CommunityIndexRoute
+  CommunityHealthIndexRoute: typeof CommunityHealthIndexRoute
+}
+
+const CommunityRouteRouteChildren: CommunityRouteRouteChildren = {
+  CommunitySettingsRouteRoute: CommunitySettingsRouteRouteWithChildren,
+  CommunityIndexRoute: CommunityIndexRoute,
+  CommunityHealthIndexRoute: CommunityHealthIndexRoute,
+}
+
+const CommunityRouteRouteWithChildren = CommunityRouteRoute._addFileChildren(
+  CommunityRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  SettingsRouteRoute: SettingsRouteRouteWithChildren,
-  HealthRoute: HealthRoute,
+  AuthRouteRoute: AuthRouteRouteWithChildren,
+  CommunityRouteRoute: CommunityRouteRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
