@@ -1,0 +1,8 @@
+flowchart TD
+    S["Shell + Feed + Message"] -->|HTTP / SSE / WS| G[Gateway]
+    G --> U[用户服务]
+    G --> P[动态服务]
+    G --> N[通知服务]
+    G --> C[聊天服务]
+    P --> Q[RabbitMQ] --> N
+    U & P & N & C --> D["PostgreSQL + Redis"]
