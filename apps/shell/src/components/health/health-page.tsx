@@ -1,3 +1,5 @@
+import { PendingButton } from "@huiyinli/ui/components/pending-button";
+
 import { ServerTime } from "@/components/health/status/server-time";
 import { useHealth } from "@/hooks/use-health";
 
@@ -39,12 +41,13 @@ export function HealthPage() {
 
       <ServerTime />
 
-      <button
-        onClick={() => refetch()} // 手动重新请求
-        disabled={isFetching} // 请求期间禁用按钮
+      <PendingButton
+        pending={isFetching} // TanStack Query 请求状态
+        pendingText="刷新中..."
+        onClick={() => refetch()} // 手动刷新接口
       >
-        {isFetching ? "刷新中..." : "刷新数据"}
-      </button>
+        刷新数据
+      </PendingButton>
     </main>
   );
 }
