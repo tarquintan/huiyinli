@@ -1,8 +1,16 @@
+import { fileURLToPath } from "node:url";
+
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)), // 始终以 Shell 的 src 为根目录
+    },
+  },
+
   plugins: [
     tanstackRouter({
       target: "react", // 指定 React 框架
