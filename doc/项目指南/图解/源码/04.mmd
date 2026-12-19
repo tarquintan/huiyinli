@@ -1,0 +1,12 @@
+sequenceDiagram
+    participant P0 as 浏览器
+    participant P1 as 用户服务
+    participant P2 as Redis
+    participant P3 as PostgreSQL
+    P0->>P1: 请求用户资料
+    P1->>P2: 查询用户缓存
+    P2->>P1: 缓存未命中
+    P1->>P3: 按用户 ID 查询公开字段
+    P3->>P1: 返回用户资料
+    P1->>P2: 写入缓存并设置 TTL
+    P1->>P0: 返回资料

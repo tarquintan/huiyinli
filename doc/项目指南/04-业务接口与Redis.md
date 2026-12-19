@@ -1,0 +1,44 @@
+# 04 回音里｜业务接口、数据库和 Redis
+
+## 服务边界
+
+网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。
+
+| 服务 | 接口示例                                                                | 表与约束                                                   |
+| ---- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 用户 | POST /api/auth/register、/login、/logout，GET 或 PATCH /api/users/me    | users，用户名唯一，只存密码哈希                            |
+| 动态 | GET 或 POST /api/posts，GET 或 DELETE /api/posts/:id                    | posts，按作者与发布时间索引                                |
+| 互动 | POST 或 DELETE /api/posts/:id/like，GET 或 POST /api/posts/:id/comments | likes 唯一键 (user_id, post_id)，comments 按动态与时间索引 |
+| 通知 | GET /api/notifications，PATCH /api/notifications/read                   | notifications 唯一键 (receiver_id, event_id)               |
+| 聊天 | GET /api/chat/messages，WS /ws/chat                                     | chat_messages，按房间和消息顺序查询                        |
+
+登录后用同源 HttpOnly Cookie 维护会话。用户身份从已验证的会话读取。修改资料、删除动态、通知批量已读时，服务端检查资源归属。通知列表按接收者过滤。
+
+## 用户资料缓存
+
+![缓存未命中时的时序](图解/04.png)
+
+只缓存可公开的字段。Redis 暂不可用时，资料与动态详情可回源到数据库。缓存失效后仍应能完整展示业务数据。
+
+| Redis Key       | 结构   | 写入和过期策略                                  |
+| --------------- | ------ | ----------------------------------------------- |
+| user:{id}       | Hash   | 公开昵称、头像与简介，1 小时，修改后删除        |
+| post:{id}       | String | 热门动态详情 JSON，30 分钟，修改或删除后失效    |
+| hot:{date}      | ZSet   | member 为动态 ID，按日计分，保留 2 天           |
+| users:online    | ZSet   | 成员为用户 ID，分值为最近活跃时间，清理过期成员 |
+| unread:{userId} | String | 可选，通知变动时删除，未命中时按数据库重算      |
+| chat:recent     | List   | 可选，保留最近 100 条，完整历史从数据库查       |
+
+## 每日热榜
+
+约定一天按项目配置的统一时区切分。浏览 +1，首次点赞 +5，评论 +10。取消当天点的赞减 5，取消历史点赞不影响今天。V1 将浏览分视作近似统计。数据库中成功新增点赞记录后才计分和发事件。
+
+```ts
+const key = `hot:${date}`;
+await redis.multi().zincrby(key, 5, postId).expire(key, 172800).exec();
+const top = await redis.zrevrange(key, 0, 9, "WITHSCORES");
+```
+
+GET /api/hot 先查 Top 10 的 ID 和分数，再批量加载动态详情，按原有排名组装。删除动态时移除榜单成员，读取时跳过已删除内容。
+
+**验收**：连续提交两次相同点赞，只增加 5 分且只产生一条通知。修改昵称后重新获取资料，能看到新昵称。清除一条测试动态的详情缓存后，再访问能够回填。
