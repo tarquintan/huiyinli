@@ -22,24 +22,58 @@ React + Vite 作为基础，Tailwind CSS 和 shadcn/ui 负责外观。Table 提�
 bun add @tanstack/react-query
 ```
 
-在 main.tsx 顶层创建一个 QueryClient 实例，按 [官方快速入门](https://tanstack.com/query/latest/docs/framework/react/quick-start) 用 QueryClientProvider 包住 App，保留 StrictMode。在 App.tsx 中保留 HealthResponse，移除手动维护的三个状态和 Effect。
+在 main.tsx 顶层创建 QueryClient 实例，用 QueryClientProvider 包住 App。项目已将 HealthResponse 和 getHealth 放在 src/api/health.ts。App.tsx 和 ServerTime 通过 useHealth 读取同一份健康状态。
 
-```tsx
-const { data, error, isPending, isFetching, refetch } = useQuery({
-  queryKey: ["health"], // 标识这条缓存
-  queryFn: async ({ signal }): Promise<HealthResponse> => {
-    const res = await fetch("/api/health", { signal }); // 把取消信号交给 fetch
-    if (!res.ok) throw new Error("请求失败"); // HTTP 错误
-    const result: HealthResponse = await res.json();
-    if (!result.success || result.status !== "healthy") throw new Error("服务状态异常");
-    return result; // 成功结果交给 Query 缓存
-  },
-  retry: false, // 练习时立即观察失败
-  staleTime: 30_000, // 30 秒内数据保持新鲜，不是每 30 秒轮询
-});
+## 第二次练习：两个组件共用一次健康检查
+
+已在 apps/shell/src/queries/health.ts 集中管理查询键、选项和 Hook，未新增依赖。后续有带参数的接口时，才需要把参数也放入键中。
+
+```ts
+import { queryOptions, useQuery } from "@tanstack/react-query";
+
+import { getHealth } from "../api/health";
+
+const healthKey = ["health"] as const; // 保持原缓存键不变
+
+export function healthOptions() {
+  return queryOptions({
+    queryKey: healthKey,
+    queryFn: ({ signal }) => getHealth(signal), // 将取消信号传给 fetch
+    staleTime: 30_000, // 30 秒内保持新鲜
+    gcTime: 300_000, // 无订阅者后保留 5 分钟
+    retry: false, // 便于观察手动重连
+  });
+}
+
+export function useHealth() {
+  return useQuery(healthOptions()); // 让组件订阅同一条缓存
+}
 ```
 
-首次加载时用 isPending 显示等待状态。按钮通过 onClick={() => refetch()} 手动刷新，isFetching 为真时禁用按钮。刷新失败时如果仍有 data，标明是上次成功记录，避免显示为当前在线。停掉后端并点击刷新，再重启后端点击重试，观察页面是否恢复。
+App.tsx 只导入 useHealth，保留加载、失败和刷新逻辑。
+
+```tsx
+import { useHealth } from "./queries/health"; // 文件顶部
+
+// 放在 App 组件内，替换原来的 useQuery 配置块
+const { data, error, isPending, isFetching, refetch } = useHealth();
+```
+
+App.tsx 顶层的 ServerTime 独立订阅查询，App 在 main 中渲染 `<ServerTime />`，无需传入时间戳。
+
+```tsx
+function ServerTime() {
+  const { data } = useHealth(); // 与 App 使用相同的 QueryClient 和查询键
+  if (!data) return null;
+  return <p>服务器时间：{new Date(data.timestamp).toLocaleString()}</p>;
+}
+```
+
+2026-12-19 浏览器实测：点一次刷新只发送一个新请求，ServerTime 随响应更新时间。模拟 502 时保留旧时间并提示刷新失败，恢复后可再次刷新。首次加载失败后也能重新连接。
+
+验收时先确认 3000 和 5173 的 /api/health 都返回 200。页面稳定后清空 Network，点一次刷新，检查只有一次新的健康请求，且 ServerTime 同步更新时间。首次挂载可能受到开发模式 StrictMode 的影响，单独观察手动刷新。网络恢复后，若首次请求失败，点「重新连接」。
+
+参考 [Query Options](https://tanstack.com/query/latest/docs/framework/react/guides/query-options) · [Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
 
 ## 页面归属
 
