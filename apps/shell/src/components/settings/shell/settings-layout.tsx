@@ -1,11 +1,7 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 
-export const Route = createFileRoute("/settings")({
-  component: SettingsLayout, // 设置页共享这一层布局
-});
-
-function SettingsLayout() {
+export function SettingsLayout() {
   const [count, setCount] = useState(0); // 切换子页面时保留，离开设置后重置
 
   return (
