@@ -14,6 +14,33 @@
 
 React + Vite 作为基础，Tailwind CSS 和 shadcn/ui 负责外观。Table 提供表格逻辑，表头、行、复选框等由 UI 组件渲染。
 
+## 第一次练习：把健康检查迁移到 TanStack Query
+
+在 apps/shell 内按 [官方安装指南](https://tanstack.com/query/latest/docs/framework/react/installation) 执行。依赖归 Shell 管理。
+
+```bash
+bun add @tanstack/react-query
+```
+
+在 main.tsx 顶层创建一个 QueryClient 实例，按 [官方快速入门](https://tanstack.com/query/latest/docs/framework/react/quick-start) 用 QueryClientProvider 包住 App，保留 StrictMode。在 App.tsx 中保留 HealthResponse，移除手动维护的三个状态和 Effect。
+
+```tsx
+const { data, error, isPending, isFetching, refetch } = useQuery({
+  queryKey: ["health"], // 标识这条缓存
+  queryFn: async ({ signal }): Promise<HealthResponse> => {
+    const res = await fetch("/api/health", { signal }); // 把取消信号交给 fetch
+    if (!res.ok) throw new Error("请求失败"); // HTTP 错误
+    const result: HealthResponse = await res.json();
+    if (!result.success || result.status !== "healthy") throw new Error("服务状态异常");
+    return result; // 成功结果交给 Query 缓存
+  },
+  retry: false, // 练习时立即观察失败
+  staleTime: 30_000, // 30 秒内数据保持新鲜，不是每 30 秒轮询
+});
+```
+
+首次加载时用 isPending 显示等待状态。按钮通过 onClick={() => refetch()} 手动刷新，isFetching 为真时禁用按钮。刷新失败时如果仍有 data，标明是上次成功记录，避免显示为当前在线。停掉后端并点击刷新，再重启后端点击重试，观察页面是否恢复。
+
 ## 页面归属
 
 | 路由                         | 应用    | 页面                 |
