@@ -303,9 +303,9 @@ apps/shell/src/
 - atoms/theme.ts 保存主题偏好，hooks/use-theme.ts 暴露读取和切换接口，components/providers/theme-provider.tsx 负责同步系统主题与根元素的 dark 类。
 - 第一批只迁移现有功能，保留 6 个 URL 和原查询键。后续增加动态详情等路由时继续使用目录式路由。
 
-#### 独立 UI 工作区（接入 shadcn 时创建）
+#### 独立 UI 工作区（先验证跨包引用，再接入 shadcn）
 
-根工作区已匹配 packages/*。当前 packages 目录为空，Shell 通过 @/index.css 引入应用样式。以下为目标布局，沿用独立的 theme/ 目录。
+先做[跨包按钮练习](03-04-第一个共享UI包.md)。根工作区已匹配 packages/*。当前 packages 目录为空，Shell 通过 @/index.css 引入应用样式。以下为目标布局，沿用独立的 theme/ 目录。
 
 ```text
 packages/ui/
