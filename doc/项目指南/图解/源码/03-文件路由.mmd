@@ -1,0 +1,8 @@
+flowchart TD
+  Q["QueryClientProvider · 持有共享缓存"] --> R["RouterProvider · 根据 URL 匹配页面"]
+  R --> L["__root.tsx · 公共导航 Link"]
+  L --> O["Outlet · 显示匹配的子页面"]
+  O -->|/| I["index.tsx · 社区首页"]
+  O -->|/health| H["health.tsx · 复用 App.tsx"]
+  H --> U["useHealth · 使用共享查询缓存"]
+  U -->|需要请求时| A["GET /api/health · Vite 代理到 Hono"]

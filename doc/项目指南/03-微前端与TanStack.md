@@ -71,9 +71,21 @@ function ServerTime() {
 
 2026-12-19 浏览器实测：点一次刷新只发送一个新请求，ServerTime 随响应更新时间。模拟 502 时保留旧时间并提示刷新失败，恢复后可再次刷新。首次加载失败后也能重新连接。
 
-验收时先确认 3000 和 5173 的 /api/health 都返回 200。页面稳定后清空 Network，点一次刷新，检查只有一次新的健康请求，且 ServerTime 同步更新时间。首次挂载可能受到开发模式 StrictMode 的影响，单独观察手动刷新。网络恢复后，若首次请求失败，点「重新连接」。
+验收时先确认 3000 和 5173 的 /api/health 都返回 200。页面稳定后清空 Network，点一次刷新，检查只有一次新的健康请求，且 ServerTime 同步更新时间。开发版整页刷新会重新挂载应用，与按钮触发的 refetch 分开观察。网络恢复后，若首次请求失败，点「重新连接」。
+
+### 为什么开发环境有两条 health 记录？
+
+本项目开启 [StrictMode](https://react.dev/reference/react/StrictMode)。开发版首次挂载会额外清理、重建订阅。getHealth 将 [查询取消信号](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation) 传给 fetch，最后一个订阅消失时，未完成的请求被取消，重新订阅后再次发起请求。首次加载时 App 还在显示等待提示，ServerTime 尚未挂载。
+
+实测浏览器首次打开和整页刷新均为一次 net::ERR_ABORTED 加一次 200。页面稳定后点一次「刷新数据」只有一次 200，生产构建预览首屏也只有一次请求。若两条都返回 200，需另查触发来源。浏览器取消不代表服务端一定未收到请求。
 
 参考 [Query Options](https://tanstack.com/query/latest/docs/framework/react/guides/query-options) · [Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+
+## Router 第一课
+
+[文件路由与公共布局](03-01-TanStack-Router入门.md) 先在 Shell 练习 / 和 /health。下表记录后续微前端的页面归属。
+
+[第二课：嵌套路由与布局](03-02-嵌套路由与布局.md) 练习 /settings 及其个人资料子页面，观察不同层级的布局状态。
 
 ## 页面归属
 
