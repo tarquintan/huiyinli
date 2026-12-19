@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2023", // JavaScript 目标版本
+
+    "lib": [
+      "ES2023",
+      "DOM" // 支持浏览器 API
+    ],
+
+    "module": "ESNext", // 使用 ES Module
+
+    "moduleResolution": "Bundler", // 适配现代构建工具
+
+    "jsx": "react-jsx", // 支持 React JSX
+
+    "strict": true, // 开启严格类型检查
+
+    "noEmit": true, // 仅执行类型检查，不生成 JS 文件
+
+    "skipLibCheck": true // 跳过依赖声明文件检查
+  },
+
+  "include": ["src"]
+}

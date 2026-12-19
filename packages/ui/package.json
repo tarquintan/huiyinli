@@ -1,0 +1,16 @@
+{
+  "name": "@huiyinli/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./components/pending-button": "./src/components/pending-button.tsx"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.1",
+    "typescript": "~7.0.2"
+  }
+}
