@@ -1,13 +1,20 @@
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    tanstackRouter({
+      target: "react", // 指定 React 框架
+      autoCodeSplitting: true, // 开启自动路由代码分割
+    }),
+
+    react(), // React 插件放在路由插件后面
+  ],
 
   server: {
     proxy: {
-      "/api": "http://127.0.0.1:3000",
+      "/api": "http://127.0.0.1:3000", // 保留原来的 Hono 代理
     },
   },
 });
