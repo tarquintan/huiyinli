@@ -1,0 +1,13 @@
+sequenceDiagram
+    participant P0 as 小明
+    participant P1 as 聊天服务
+    participant P2 as PostgreSQL
+    participant P3 as 小红
+    P0->>P1: 连接并鉴权
+    P3->>P1: 连接并鉴权
+    P0->>P1: 发送文字消息
+    P1->>P2: 保存消息
+    P2->>P1: 返回消息 ID
+    P1->>P0: 回传已保存的消息
+    P1->>P3: 广播消息和 ID
+    P3->>P1: 离开聊天室
