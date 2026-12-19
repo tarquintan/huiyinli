@@ -13,6 +13,7 @@
       "name": "shell",
       "version": "0.0.0",
       "dependencies": {
+        "@huiyinli/ui": "workspace:*",
         "@tanstack/react-query": "^5.108.9",
         "@tanstack/react-router": "^1.171.0",
         "@tanstack/react-router-devtools": "^1.167.5",
@@ -28,6 +29,17 @@
         "oxlint": "^1.97.0",
         "typescript": "~7.0.2",
         "vite": "^8.4.3",
+      },
+    },
+    "packages/ui": {
+      "name": "@huiyinli/ui",
+      "version": "0.0.0",
+      "devDependencies": {
+        "@types/react": "^19.3.1",
+        "typescript": "~7.0.2",
+      },
+      "peerDependencies": {
+        "react": "^19.3.1",
       },
     },
     "services/api": {
@@ -129,6 +141,8 @@
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.25.12", "", { "os": "win32", "cpu": "x64" }, "sha512-alJC0uCZpTFrSL0CCDjcgleBXPnCrEAhTBILpeAp7M/OFgoqtAetfBzX0xM00MUsVVPpVjlPuMbREqnZCXaTnA=="],
 
     "@hono/cli": ["@hono/cli@1.0.1", "", { "dependencies": { "@bluwy/giget-core": "^0.1.7", "@inquirer/select": "^5.2.6", "commander": "^14.0.1", "esbuild": "^0.25.10", "hono": "^4.9.12 || ^5.0.0-0" }, "bin": { "hono": "dist/cli.js" } }, "sha512-F9hCEZ64AMP2lv9s8Gw1vX6KabhD9cHpQW/b6YqU5C6gZig4axjke5fHMg0ILYc4OFxWpt50QMXdtvyR4BlfnQ=="],
+
+    "@huiyinli/ui": ["@huiyinli/ui@workspace:packages/ui"],
 
     "@inquirer/ansi": ["@inquirer/ansi@2.1.2", "", {}, "sha512-gs91nc/KlpNAEWKdSrxZ+Sqwv/IxWMXvGkORdr0gmAz1eDre1o9Y7RCusRMS78TvUyNGiy+nPjQpIsMk2FDZfg=="],
 
