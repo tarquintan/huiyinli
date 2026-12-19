@@ -11,7 +11,7 @@ function RootLayout() {
       <header>
         <h2>回音里社区</h2>
 
-        <nav>
+        <nav aria-label="主导航">
           {/* 使用 Link 进行客户端路由跳转 */}
           <Link
             to="/"
@@ -25,6 +25,12 @@ function RootLayout() {
 
           <Link to="/health" activeProps={{ style: { fontWeight: "bold" } }}>
             服务状态
+          </Link>
+
+          {" | "}
+
+          <Link to="/settings" activeProps={{ style: { fontWeight: "bold" } }}>
+            设置
           </Link>
         </nav>
       </header>
