@@ -1,0 +1,8 @@
+flowchart TB
+    SHELL["Shell · health-page.tsx"] -->|"pending / onClick"| P["packages/ui · PendingButton"]
+    P --> B["shadcn · Button"]
+    V["Vite · @tailwindcss/vite"] --> T["生成工具类"]
+    S["Shell · src/index.css"] -->|"@import + @source"| T
+    G["UI · src/theme/globals.css"] -->|"主题 + @source"| T
+    B --> D["浏览器 · 可刷新按钮"]
+    T --> D
