@@ -1,4 +1,5 @@
-import { PendingButton } from "@huiyinli/ui/components/pending-button";
+import { Button } from "@huiyinli/ui/components/button";
+import { ButtonAsync } from "@huiyinli/ui/components/button-async";
 
 import { ServerTime } from "@/components/health/status/server-time";
 import { useHealth } from "@/hooks/use-health";
@@ -21,7 +22,9 @@ export function HealthPage() {
       <div>
         <p>{error.message}</p>
 
-        <button onClick={() => refetch()}>重新连接</button>
+        <Button variant="outline" onClick={() => refetch()}>
+          重新连接
+        </Button>
       </div>
     );
   }
@@ -41,13 +44,15 @@ export function HealthPage() {
 
       <ServerTime />
 
-      <PendingButton
-        pending={isFetching} // TanStack Query 请求状态
+      <ButtonAsync
+        className="min-w-28" // 切换文案和图标时保持按钮宽度
+        status={isFetching ? "pending" : error ? "error" : "idle"} // TanStack Query 请求状态
         pendingText="刷新中..."
+        errorText="重试刷新"
         onClick={() => refetch()} // 手动刷新接口
       >
         刷新数据
-      </PendingButton>
+      </ButtonAsync>
     </main>
   );
 }
