@@ -14,6 +14,8 @@
 
 组件、页面、布局的文件名使用 kebab-case（如 `server-time.tsx`），React 组件名使用 PascalCase（如 `ServerTime`）。自定义 Hook 文件统一以 `use-` 开头，例如 `use-health.ts` 导出 `useHealth`。主题样式和动效单独放在 `src/theme/`。保留 TanStack Router 的文件命名约定和自动生成文件名。
 
+共享基础组件及其通用扩展放在 `packages/ui/src/components/`。扩展文件按「基础组件名-特定功能」命名，React 导出和属性类型保持相同顺序。例如 `button.tsx` 导出 `Button`，`button-async.tsx` 导出 `ButtonAsync`，属性类型为 `ButtonAsyncProps`。应用负责传入请求状态和事件。
+
 ## 同步文档和进度
 
 - 每完成一个可验证步骤、收到用户进度、发现阻塞或确认方案变化时，在当次任务内更新相关文档和进度，无需等到版本结束。用户自行操作期间的变化在下次获知时补记。没有变化的内容不重复写入。
