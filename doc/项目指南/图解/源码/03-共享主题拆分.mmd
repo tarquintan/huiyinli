@@ -1,0 +1,43 @@
+---
+title: 回音里 · 03-09　共享主题的导入关系
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 22
+    rankSpacing: 40
+    padding: 12
+    diagramPadding: 22
+    wrappingWidth: 455
+    subGraphTitleMargin:
+      top: 8
+      bottom: 10
+---
+flowchart LR
+    A("Shell · src/index.css<br/>@huiyinli/ui/globals.css") -->|"导入"| B("UI · src/styles/globals.css<br/>@theme inline 与全局样式")
+    subgraph T["UI · src/theme/"]
+        S("surface.css · 8 个<br/>页面、卡片、浮层与弱化区域")
+        C("control.css · 10 个<br/>按钮、交互反馈、边框与控件")
+        G("chart.css · 5 个<br/>图表系列")
+        N("sidebar.css · 8 个<br/>侧栏")
+        E("status.css · 4 个<br/>成功与错误状态")
+    end
+    B --> S
+    B --> C
+    B --> G
+    B --> N
+    B --> E
+    classDef entry fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef ui fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef files fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    class A entry
+    class B ui
+    class S,C,G,N files
+    style E fill:#F5F8FD,stroke:#A2B8CC,color:#324E71
+    style T fill:#F6FAFC,stroke:#CFDFEB,color:#173959

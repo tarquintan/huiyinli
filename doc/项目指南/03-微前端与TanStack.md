@@ -324,13 +324,18 @@ packages/ui/
     ├── styles/
     │   └── globals.css
     └── theme/
-        └── status.css        # 共享状态色
+        ├── status.css        # 共享状态色
+        ├── surface.css       # 页面与内容容器
+        ├── control.css       # 控件与交互
+        ├── chart.css         # 图表系列
+        └── sidebar.css       # 侧栏
 ```
 
 - 共享基础组件和通用扩展放在同一目录。扩展按「基础组件名-特定功能」命名，例如 `button.tsx` 对应 `Button`，`button-async.tsx` 对应 `ButtonAsync`，属性类型为 `ButtonAsyncProps`。
 - UI 包只依赖通用展示能力，不引用应用的路由、登录会话、请求或业务状态。Shell、Feed、Message 通过工作区包名使用组件。应用中不再维护另一套 shared/ui。
 - 业务组合留在应用中。例如 UI 包提供 Button、Input，Shell 的 auth 模块组合登录表单并处理提交。Shell 的 shared 仅放应用内多处复用的业务展示。
 - styles/globals.css 维护共享的 Tailwind 入口与主题映射，并从 theme/status.css 导入[共享状态色](03-08-语义化颜色与light-dark.md)。Shell 管理 Jotai 偏好与当前外观。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
+- [共享主题颜色](03-09-共享主题颜色拆分.md)的 31 个基础变量按用途存放在 surface.css、control.css、chart.css 和 sidebar.css。每个文件同时定义明暗两套取值，统一由 styles/globals.css 导入。共享入口、`@theme inline` 映射和组件类名保持不变。
 - apps/shell 和 packages/ui 已各自配置 components.json。Shell 的 aliases.components 指向 @/components/blocks，接收 CLI 生成的应用组件。两份配置保持 style、iconLibrary 和 baseColor 一致。两者的 tailwind.css 分别指向 ../../packages/ui/src/styles/globals.css 和 src/styles/globals.css。aliases.ui 指向 @huiyinli/ui/components，aliases.utils 指向 @huiyinli/ui/lib/utils，并通过包 exports 暴露对应路径及样式入口。
 - ButtonAsync 复用 Button。Shell 通过 status 传入 idle、pending、success 或 error，负责发起请求、重试和重置。UI 组件只处理展示与禁用。
 

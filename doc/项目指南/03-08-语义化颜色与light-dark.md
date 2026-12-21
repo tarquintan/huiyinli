@@ -125,7 +125,7 @@ import { cn } from "@huiyinli/ui/lib/utils"; // 合并标签的公共样式和�
 
 可以。始终显示「在线」时，直接写 `className="bg-status-success text-status-success-foreground"` 就能适配浅色和深色。前一个类设置背景，后一个类设置文字，明暗由 CSS 的 `light-dark()` 决定。
 
-健康页还有「刷新失败」状态。三元表达式按 `error` 选择一对颜色，[cn](https://github.com/shadcn-ui/cn) 把选出的颜色和公共的间距、圆角、字号合成一个字符串。这里没有冲突的类，下面的模板字符串能得到同样的结果。两种写法任选一种。
+健康页还有「刷新失败」状态。三元表达式按 `error` 选择一对颜色，[cn](https://github.com/shadcn-ui/cn) 把选出的颜色和公共的间距、圆角、字号合成一个字符串。回音里保留 `cn`。以下模板字符串仅供理解两种写法的等价性，下一课[拆分共享颜色](03-09-共享主题颜色拆分.md)时无需改动页面。
 
 ```tsx
 // 在 HealthPage 最后一次 return 前选好颜色
@@ -134,7 +134,7 @@ const colors = error
   : "bg-status-success text-status-success-foreground";
 ```
 
-在已有的 JSX 里只替换标签。公共样式保留一份，文件中没有其他 `cn` 调用时可以移除对应的导入。
+使用模板字符串时，公共样式也可以只写一次。
 
 ```tsx
 <span className={`inline-block rounded-md px-2 py-1 text-sm font-medium ${colors}`}>
