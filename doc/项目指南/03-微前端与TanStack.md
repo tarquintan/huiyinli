@@ -145,6 +145,7 @@ apps/shell/src/
 │   │       └── auth-layout.tsx
 │   ├── core/
 │   │   ├── actions/
+│   │   │   └── theme-switcher.tsx
 │   │   ├── content/
 │   │   ├── data-table/
 │   │   ├── data-visualization/
@@ -300,7 +301,7 @@ apps/shell/src/
 - 组件按业务和子功能归档，应用框架放 core/shell，shadcn/ui 基础控件放 packages/ui，应用层组合控件按能力放 core，跨业务展示放 shared，上下文组合放 providers。
 - 自定义 Hook 统一放 hooks/，文件名用 use- 开头的 kebab-case，例如 use-health.ts 导出 useHealth。通用 Hook 直接放根层，复杂业务再按功能细分。
 - 原 api/ 与 queries/ 的请求和查询配置合并到 request/。每个模块的 records.ts 放接口函数，query-keys.ts 放缓存键，index.ts 组织查询选项和导出。useHealth 从 queries/health.ts 分离到 hooks/use-health.ts。
-- atoms/theme.ts 保存主题偏好，hooks/use-theme.ts 暴露读取和切换接口，components/providers/theme-provider.tsx 负责同步系统主题与根元素的 dark 类。
+- [Jotai 主题练习](03-06-Jotai主题切换.md)中，atoms/theme.ts 保存用户选择的 light、dark 或 system，hooks/use-theme.ts 暴露读取和切换接口，components/providers/theme-provider.tsx 负责同步系统主题与根元素的 dark 类。顶栏的 components/core/actions/theme-switcher.tsx 复用共享 Button。
 - 第一批只迁移现有功能，保留 6 个 URL 和原查询键。后续增加动态详情等路由时继续使用目录式路由。
 
 #### 独立 UI 工作区（先验证跨包引用，再接入 shadcn）

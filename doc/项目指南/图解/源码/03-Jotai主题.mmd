@@ -1,0 +1,9 @@
+flowchart TB
+    A["ThemeSwitcher · 用户选择浅色、深色或跟随系统"] -->|"setTheme"| B["themeAtom · 用户偏好"]
+    B <-->|"保存与恢复"| C["localStorage · huiyinli:theme"]
+    B -->|"useTheme"| D{"ThemeProvider · 当前偏好"}
+    D -->|"light / dark"| E["固定配色 · 忽略系统变化"]
+    D -->|"system"| F["matchMedia · 读取并监听系统偏好"]
+    E --> G["实际配色 · light 或 dark"]
+    F --> G
+    G --> H["html.dark 与 color-scheme · 共享主题生效"]

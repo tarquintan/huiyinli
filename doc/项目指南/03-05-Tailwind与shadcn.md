@@ -18,7 +18,7 @@
 | packages/ui/package.json    | 已声明依赖并配置 exports，Shell 与 UI 包均能解析现有 ButtonAsync、utils 和 globals.css |
 | packages/ui/components.json | CLI 预演生成 src/components/button.tsx                                                 |
 | apps/shell/components.json  | CLI 预演生成 ../../packages/ui/src/components/button.tsx，指向同一共享组件             |
-| 后续操作                    | 下一课学习 Jotai 明暗主题偏好                                                          |
+| 后续操作                    | [下一课学习 Jotai 明暗主题偏好](03-06-Jotai主题切换.md)                                |
 
 [shadcn CLI](https://ui.shadcn.com/docs/cli#add) 的 dry-run 只预览更改。预演路径相对于执行目录。从 packages/ui 运行，应看到 src/components/button.tsx；从 apps/shell 按工作区别名生成时，目标是同一文件。
 
