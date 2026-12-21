@@ -1,11 +1,11 @@
 flowchart TB
-    subgraph R["组件调用 · 接入目标"]
-      H["Shell · HealthPage"] -->|"pending / onClick"| P["UI · PendingButton"]
-      P -->|"disabled / aria-busy"| B["UI · shadcn Button"]
+    subgraph R["组件调用 · 当前实现"]
+      H["Shell · HealthPage"] -->|"status / onClick"| P["UI · ButtonAsync"]
+      P -->|"图标、文案、disabled、aria-busy"| B["UI · shadcn Button"]
     end
-    subgraph C["样式构建 · 接入目标"]
+    subgraph C["样式构建 · 当前实现"]
       S["Shell · src/index.css"] -->|"@import @huiyinli/ui/globals.css"| G["UI · src/styles/globals.css"]
       G -->|"主题变量与工具类"| T["Vite · @tailwindcss/vite"]
     end
-    B --> D["/health · 刷新时禁用按钮，响应后恢复并更新时间"]
+    B --> D["/health · 刷新时禁用，成功后更新时间，失败可重试"]
     T --> D

@@ -2,23 +2,23 @@
 
 [项目目录](README.md) · [上一课](03-04-第一个共享UI包.md) · [V1 进度](08-V1开发与验收.md)
 
-**目标**：让 Shell 的健康检查页继续使用 PendingButton，内部换成 shadcn 的 Button。点击「刷新数据」时按钮宽度保持稳定、变淡、不可重复点击，刷新完成后恢复。
+**目标**：让 Shell 的健康检查页继续使用 ButtonAsync，内部换成 shadcn 的 Button。点击「刷新数据」时按钮宽度保持稳定、变淡、不可重复点击，刷新完成后恢复。
 
-**进行中**。2026-12-21 已确认原项目依赖同步、Vite 插件注册、共享主题导入和生产构建通过。Shell 已清理 Vite 模板样式并通过布局和主题检查。共享 Button 已生成并通过独立渲染检查，先统一文件格式，再从第 6 节接入健康页。参考环境为 Bun 1.3.14、Vite 8.4.4、Tailwind CSS 4.3.5、shadcn CLI 4.24.1、Base UI 1.10.0。
+**已完成**。2026-12-21 已确认原项目依赖同步、Vite 插件注册、共享主题导入和生产构建通过。Shell 已清理 Vite 模板样式并通过布局和主题检查。共享 Button 已生成并通过独立渲染检查，文件格式检查已通过。ButtonAsync 已复用 Button，健康页已验证刷新和重试。参考环境为 Bun 1.3.14、Vite 8.4.4、Tailwind CSS 4.3.5、shadcn CLI 4.24.1、Base UI 1.10.0。
 
-![接入目标，刷新按钮如何获得样式和请求状态](图解/03-共享按钮.png)
+![刷新按钮如何获得样式和请求状态](图解/03-共享按钮.png)
 
 ## 2026-12-21 当前配置复查
 
 保留 base-nova、src/styles/globals.css 和 src/lib/utils.ts。UI 包已能解析 Base UI 和 Tailwind，构建产物含亮色和暗色的 --primary。
 
-| 检查项                      | 结果                                                                                     |
-| --------------------------- | ---------------------------------------------------------------------------------------- |
-| packages/ui/tsconfig.json   | 已移除旧 baseUrl 和无效映射，UI 包独立类型检查通过                                       |
-| packages/ui/package.json    | 已声明依赖并配置 exports，Shell 与 UI 包均能解析现有 PendingButton、utils 和 globals.css |
-| packages/ui/components.json | CLI 预演生成 src/components/button.tsx                                                   |
-| apps/shell/components.json  | CLI 预演生成 ../../packages/ui/src/components/button.tsx，指向同一共享组件               |
-| 后续操作                    | 按第 5 节统一格式，再按第 6～7 节接入 PendingButton 并验收                               |
+| 检查项                      | 结果                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| packages/ui/tsconfig.json   | 已移除旧 baseUrl 和无效映射，UI 包独立类型检查通过                                     |
+| packages/ui/package.json    | 已声明依赖并配置 exports，Shell 与 UI 包均能解析现有 ButtonAsync、utils 和 globals.css |
+| packages/ui/components.json | CLI 预演生成 src/components/button.tsx                                                 |
+| apps/shell/components.json  | CLI 预演生成 ../../packages/ui/src/components/button.tsx，指向同一共享组件             |
+| 后续操作                    | 下一课学习 Jotai 明暗主题偏好                                                          |
 
 [shadcn CLI](https://ui.shadcn.com/docs/cli#add) 的 dry-run 只预览更改。预演路径相对于执行目录。从 packages/ui 运行，应看到 src/components/button.tsx；从 apps/shell 按工作区别名生成时，目标是同一文件。
 
@@ -29,7 +29,7 @@
 | 项目      | 当前结果                                                                    | 继续位置                |
 | --------- | --------------------------------------------------------------------------- | ----------------------- |
 | Vite      | tailwindcss 和 @tailwindcss/vite 均为 4.3.5，plugins 中还没有 tailwindcss() | 第 1 节，从修改配置开始 |
-| UI 工作区 | 只导出了原生 PendingButton，缺少 shadcn 依赖和 UI 包的 CSS 导出             | 第 2 节                 |
+| UI 工作区 | 只导出了原生异步按钮，缺少 shadcn 依赖和 UI 包的 CSS 导出                   | 第 2 节                 |
 | CLI 配置  | Shell 与 UI 的 components.json 尚未创建                                     | 第 3 节                 |
 | 主题      | 缺少 packages/ui/src/theme/globals.css，Shell 仍使用原 CSS                  | 第 4 节                 |
 | 按钮      | 尚无 button.tsx，实测 data-slot 为空、min-width 为 0px                      | 第 5、6 节              |
@@ -94,7 +94,7 @@ export default defineConfig({
 
 ### 2.1 区分通用依赖和 Button 的依赖
 
-**使用按钮时无需手写 ButtonPrimitive。** [官网 Usage](https://ui.shadcn.com/docs/components/button#usage) 从已生成的文件导入 Button。在回音里完成共享包导出后，Shell 用 `@huiyinli/ui/components/button`，同目录的 PendingButton 用 `./button`。生成和直接复制组件源码是两种可选方式，使用 CLI 就无需再手写 button.tsx。
+**使用按钮时无需手写 ButtonPrimitive。** [官网 Usage](https://ui.shadcn.com/docs/components/button#usage) 从已生成的文件导入 Button。在回音里完成共享包导出后，Shell 用 `@huiyinli/ui/components/button`，同目录的 ButtonAsync 用 `./button`。生成和直接复制组件源码是两种可选方式，使用 CLI 就无需再手写 button.tsx。
 
 [官方 Base UI 版 Button 源码第 1 行](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/bases/base/ui/button.tsx#L1) 在文件内部给底层 Button 起名 ButtonPrimitive。选中的 [base-nova 样式元数据](https://ui.shadcn.com/r/styles/base-nova/style.json) 已声明 @base-ui/react，而 [Button 条目](https://ui.shadcn.com/r/styles/base-nova/button.json) 单独列出的依赖只有 cn。因此先检查 UI 包是否已经安装底层依赖，缺少时再补装。
 
@@ -141,7 +141,7 @@ bun add @base-ui/react
 
 ### 2.3 合并 packages/ui/package.json
 
-你当前只导出了 pending-button。将 exports 改成下面的子路径映射，组件通配符仍覆盖原 PendingButton。给 UI 包直接声明 tailwindcss，因为 src/styles/globals.css 自己导入了它。react-dom 和 @types/react-dom 在此示例中与 Shell 的版本范围对齐。其他已有依赖和版本保留。
+第一个工作区练习只导出 button-async。当前项目已使用下面的通配符导出，Button 和 ButtonAsync 都能按文件名导入。给 UI 包直接声明 tailwindcss，因为 src/styles/globals.css 自己导入了它。react-dom 和 @types/react-dom 在此示例中与 Shell 的版本范围对齐。其他已有依赖和版本保留。
 
 ```json
 {
@@ -261,7 +261,7 @@ Tailwind 在构建时把源码当普通文本，找出能识别的完整工具�
 - Shell 的 `src/index.css` 中，`./` 指向 apps/shell/src。当前 Vite 从 apps/shell 构建，自动扫描已经覆盖这里。显式声明可以省略，保留也可以。
 - UI 包的 `src/styles/globals.css` 中，`../components` 指向 packages/ui/src/components。它在 Shell 自动扫描范围外，保留这条指令。如果一个类名也出现在 Shell 中，即使漏扫 UI 包，这个类也可能生效。
 
-**隔离对照**。2026-12-21 在临时副本用 Vite 8.4.4 和 Tailwind 4.3.5 分别构建。只在 HealthPage 写入 `min-w-[317px]`，只在 PendingButton 写入 `max-w-[419px]`。五次构建的 JS 都含两个类名，检查产物 CSS 得到下表。测试类没有写入原仓库。
+**隔离对照**。2026-12-21 在临时副本用 Vite 8.4.4 和 Tailwind 4.3.5 分别构建。只在 HealthPage 写入 `min-w-[317px]`，只在当时的异步按钮写入 `max-w-[419px]`。五次构建的 JS 都含两个类名，检查产物 CSS 得到下表。测试类没有写入原仓库。
 
 | 配置                         | Shell 独有样式 | UI 独有样式 | 主题变量 --primary |
 | ---------------------------- | -------------- | ----------- | ------------------ |
@@ -360,7 +360,7 @@ Shell 通过共享 UI 包读取主题。已删除旧模板的颜色变量、系�
 
 **本项目已生成，无需重复执行添加命令。** 当前文件位于 `packages/ui/src/components/button.tsx`。生成文件直接从 `@base-ui/react/button` 引入底层组件，用 `cva` 管理 variant 与 size，用 `cn` 包合并类名。保留生成的导入即可。Shell 可以通过 `@huiyinli/ui/components/button` 引用 Button。
 
-项目根目录的 [Oxfmt 脚本](https://oxc.rs/docs/guide/usage/formatter/quickstart) 会格式化匹配的文件。此次检查只发现 button.tsx 缺少分号和尾逗号。先运行下列命令，查看差异并确认检查通过，再继续第 6 节。
+项目根目录的 [Oxfmt 脚本](https://oxc.rs/docs/guide/usage/formatter/quickstart) 会格式化匹配的文件。本次复查已通过。以后生成组件后若出现格式差异，可以执行以下命令并检查变更。
 
 ```bash
 bun run fmt
@@ -382,33 +382,59 @@ bunx --bun shadcn@latest add button
 预期生成 `packages/ui/src/components/button.tsx`。本仓库从两个目录预演都指向同一个文件，无需再到 Shell 执行。
 
 - 若提示创建 components.json，先核对当前目录与两份配置。已有配置时不用重新初始化。
-- 若提示覆盖同名 Button，先保留已有文件并比较差异。生成目标为 `packages/ui/src/components/button.tsx`，已有的 pending-button.tsx 由你维护。
+- 若提示覆盖同名 Button，先保留已有文件并比较差异。生成目标为 `packages/ui/src/components/button.tsx`，已有的 button-async.tsx 由你维护。
 - 若报 hooks 别名无法解析，检查 UI 包 exports 中的 ./hooks/*，以及两份配置中 aliases.hooks 各自的范围。
 - CLI 可能同时更新 globals.css 或锁文件，检查差异。React 组件的 className 由 Vite 插件和共享主题共同生成样式。
 
-## 6. 复用已有 PendingButton
+## 6. 共享异步按钮 ButtonAsync
 
-修改现有 `packages/ui/src/components/pending-button.tsx`。保留原有 pending 与 pendingText 接口，透传新组件的 variant、size 等属性。组件同目录相互导入可用相对路径。
+`packages/ui/src/components/button-async.tsx` 在同目录复用 shadcn 的 `button.tsx`。调用方把请求状态传给 `status`，并决定何时重置。按钮不发请求、不计时，也无须依赖 TanStack Query。原先传入的布尔值 `pending` 已改为组件内从 `status` 推导。
+
+| status       | 默认显示  | 图标                         | 禁用规则                    |
+| ------------ | --------- | ---------------------------- | --------------------------- |
+| idle（默认） | children  | 保留原内容                   | 由 disabled 决定            |
+| pending      | 处理中... | LoaderCircle，减少动画时静止 | 始终禁用，aria-busy 为 true |
+| success      | 操作成功  | Check                        | 由 disabled 决定            |
+| error        | 重试      | RotateCcw                    | 由 disabled 决定            |
+
+通过 `pendingText`、`successText` 和 `errorText` 自定义文案。默认 `type="button"`，需要提交表单时显式传 `type="submit"`。后续使用 Mutation 时可以直接传 `status={mutation.status}`，并按业务需求重置。
 
 ```tsx
+import { Check, LoaderCircle, RotateCcw } from "lucide-react";
 import type { ComponentPropsWithoutRef } from "react";
 
-import { Button } from "./button"; // 新增：使用 CLI 生成的基础按钮
+import { Button } from "./button"; // 复用共享按钮的样式、尺寸和交互
 
-// 改为复用 Button 的属性类型，可继续透传 variant 和 size
-type PendingButtonProps = ComponentPropsWithoutRef<typeof Button> & {
-  pending: boolean; // 当前是否正在执行异步操作
-  pendingText: string; // 请求期间展示的文字
+export type ButtonAsyncStatus = "idle" | "pending" | "success" | "error";
+
+export type ButtonAsyncProps = ComponentPropsWithoutRef<typeof Button> & {
+  status?: ButtonAsyncStatus; // 由调用方控制状态和重置时机
+  pendingText?: string; // 请求期间展示的文字
+  successText?: string; // 操作成功后的提示
+  errorText?: string; // 操作失败后的重试提示
 };
 
-export function PendingButton({
-  pending,
-  pendingText,
+const statusIcons = {
+  idle: null,
+  pending: LoaderCircle,
+  success: Check,
+  error: RotateCcw,
+};
+
+export function ButtonAsync({
+  status = "idle",
+  pendingText = "处理中...",
+  successText = "操作成功",
+  errorText = "重试",
   children, // 正常情况下展示的内容
   disabled,
   type = "button", // 默认避免触发表单提交
   ...props // 保留原生 button 的其他属性
-}: PendingButtonProps) {
+}: ButtonAsyncProps) {
+  const pending = status === "pending"; // 当前是否正在执行异步操作
+  const Icon = statusIcons[status];
+  const labels = { idle: children, pending: pendingText, success: successText, error: errorText };
+
   return (
     <Button
       {...props}
@@ -416,17 +442,26 @@ export function PendingButton({
       disabled={disabled || pending} // 请求期间自动禁用
       aria-busy={pending} // 向辅助技术说明当前处于忙碌状态
     >
-      {pending ? pendingText : children}
+      {Icon && (
+        <Icon
+          aria-hidden="true"
+          data-icon="inline-start"
+          className={pending ? "motion-safe:animate-spin" : undefined}
+        />
+      )}
+      {labels[status]}
     </Button>
   );
 }
 ```
 
-在 `apps/shell/src/components/health/health-page.tsx` 保留原查询。新增导入，替换失败分支的重新连接按钮，并给刷新按钮增加 min-w-28，加载前后保持相同的最小宽度。
+### 健康页如何传递状态
+
+`apps/shell/src/components/health/health-page.tsx` 首次加载显示连接提示，首次失败时用基础 Button 重新连接。已有数据时，isFetching 优先于旧错误。刷新中显示 pending，失败保留上次数据并允许重试，成功后返回 idle，按钮恢复「刷新数据」。这样不会在首次加载成功后一直显示成功提示。
 
 ```tsx
 import { Button } from "@huiyinli/ui/components/button";
-import { PendingButton } from "@huiyinli/ui/components/pending-button";
+import { ButtonAsync } from "@huiyinli/ui/components/button-async";
 
 import { ServerTime } from "@/components/health/status/server-time";
 import { useHealth } from "@/hooks/use-health";
@@ -471,14 +506,15 @@ export function HealthPage() {
 
       <ServerTime />
 
-      <PendingButton
-        className="min-w-28" // 新增：保持按钮在两种文案下的最小宽度
-        pending={isFetching} // TanStack Query 请求状态
+      <ButtonAsync
+        className="min-w-28" // 切换文案和图标时保持按钮宽度
+        status={isFetching ? "pending" : error ? "error" : "idle"} // TanStack Query 请求状态
         pendingText="刷新中..."
+        errorText="重试刷新"
         onClick={() => refetch()} // 手动刷新接口
       >
         刷新数据
-      </PendingButton>
+      </ButtonAsync>
     </main>
   );
 }
@@ -497,10 +533,13 @@ export function HealthPage() {
 - [x] 隔离副本：UI 类型检查、Shell 生产构建、lint 和格式检查通过。
 - [x] 隔离副本：开发服务器和生产预览都渲染了 Button。默认根字号下最小宽度为 112px，模拟慢请求期间禁用，恢复后仅多一次请求。手动切换 dark 类后颜色发生变化。
 - [x] 2026-12-21 精简副本：未把 shadcn、tw-animate-css 或 lucide-react 写入工作区依赖。通过 bunx 生成 Button，UI 类型检查、Shell 生产构建、开发与预览模式的按钮状态和明暗颜色均通过。此前的完整版副本保留了这三个依赖。
-- [x] 2026-12-21 从独立副本的 packages/ui 执行 add button，生成到 src/components/button.tsx，保留原 PendingButton，UI 类型检查通过。详见原仓库《10》ISSUE-009。
+- [x] 2026-12-21 从独立副本的 packages/ui 执行 add button，生成到 src/components/button.tsx，保留原异步按钮，UI 类型检查通过。详见原仓库《10》ISSUE-009。
 - [x] 当前项目的独立副本：按本页配置在 apps/shell 生成 Button 至 packages/ui，补齐 Base UI 后 UI 类型检查、Shell 构建、浏览器开发模式和生产预览通过，明暗主题与按钮禁用正常。
 - [x] 实际项目：TS5102 已修复，类型、构建、格式、lint、CLI 预演与现有子路径导出验证通过。
 - [x] 实际项目已同步新增依赖，Shell 生产构建含共享主题变量。
 - [x] 2026-12-21 实际项目清理旧样式后，生产预览在 1280px 和 375px 宽度下通过六页检查。手动切换 html.dark 后背景、文字、边框和导航高亮均变化。
 - [x] 2026-12-21 实际项目已生成 Button。UI 包单独类型检查、Shell 构建、Oxlint 和组件导出路径检查通过。通过 Shell 的 Vite 配置在内存中单独渲染该组件，验证了点击、明暗主题、默认高度 32px、outline 大号高度 36px 和禁用透明度 0.5。
-- [ ] 生成文件格式待统一，见 [ISSUE-002](10-开发问题记录.md)。实际健康页还需接入 PendingButton 并验证请求期间的按钮状态。
+- [x] 2026-12-21 [ISSUE-002](10-开发问题记录.md) 已复验通过。健康页已从 `@huiyinli/ui/components/button-async` 导入 ButtonAsync。
+- [x] 2026-12-21 开发模式和生产预览均通过健康页检查。按钮宽度为 112px，刷新时显示旋转图标、透明度为 0.5，重复点击只发一次请求。模拟 502 时验证了保留旧数据、失败重试与首次连接失败后的恢复。切换 html.dark 后按钮颜色变化。
+- [x] 独立渲染四种状态，验证自定义文案、默认文案、图标、外部 disabled、type、尺寸和减少动画偏好。测试通过 Vite 内存入口加载本项目组件，未写入额外页面。
+- 检查时 3000 端口没有运行服务。浏览器测试使用 Hono CLI 请求实际接口的响应，并模拟延迟和 502。本轮未通过 3000 端口验证网络代理。
