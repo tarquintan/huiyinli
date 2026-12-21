@@ -12,7 +12,6 @@ export function CommunityLayout() {
         {/* 顶栏右侧操作区域，窄屏时允许换行 */}
         <div className="flex flex-wrap items-center gap-3">
           <ThemeSwitcher /> {/* 主题切换入口 */}
-
           <Link to="/login">登录</Link>
         </div>
       </header>
