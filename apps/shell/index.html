@@ -4,8 +4,45 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
     <title>shell</title>
+
+    <script>
+      // React 加载前应用主题，减少深色页面刷新时的浅色闪烁
+      (() => {
+        let theme = "system"; // 首次访问或读取失败时跟随系统
+
+        try {
+          const raw = localStorage.getItem("huiyinli:theme");
+          // 和 themeAtom 共用同一个存储键
+
+          const saved = JSON.parse(raw ?? "null");
+          // 还原 Jotai 保存的 JSON 字符串
+
+          if (saved === "light" || saved === "dark") {
+            theme = saved; // 使用用户保存的主题偏好
+          }
+        } catch {
+          // 存储不可读或 JSON 损坏时，保留 system
+        }
+
+        const dark =
+          theme === "dark" ||
+          (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        // 根据用户偏好和操作系统配色判断是否启用深色
+
+        const root = document.documentElement;
+        // 此时 html 元素已经存在，body 可能还未解析
+
+        root.classList.toggle("dark", dark);
+        // 提前启用共享 UI 包中的深色主题变量
+
+        root.style.colorScheme = dark ? "dark" : "light";
+        // 同步浏览器原生控件的配色
+      })();
+    </script>
   </head>
+
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
