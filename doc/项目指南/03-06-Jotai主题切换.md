@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课：共享按钮](03-05-Tailwind与shadcn.md) · [V1 进度](08-V1开发与验收.md)
 
-**进度**　2026-12-21，原项目第 4 节功能已通过。下一步做第 5 节，给普通 atom 加上持久化。另有一处末尾换行待整理，见 [ISSUE-002](10-开发问题记录.md)。
+**进度**　2026-12-21，原项目主题功能已通过第 7 节的验收。浅色、深色、跟随系统、刷新恢复、同源标签页同步及首屏初始化均已验证。两处末尾换行仍待整理，见 [ISSUE-002](10-开发问题记录.md)。
 
 ## 1. 先分清用户选择和页面配色
 
@@ -296,31 +296,75 @@ JSON.parse(localStorage.getItem("huiyinli:theme") ?? "null"); // 解析后得到
 
 最后在仓库根目录运行 [Oxfmt 脚本](https://oxc.rs/docs/guide/usage/formatter/quickstart) `bun run fmt` 和 `bun run fmt:check`。第一条会格式化匹配的文件，包括 app-providers.tsx 的末尾换行。
 
-## 6. 可选，减少首屏闪色
+## 6. 在 React 启动前应用首屏主题
 
-getOnInit 让 Jotai 初始化时直接读偏好，useLayoutEffect 在 React 提交后、浏览器重绘前同步 DOM。如果主脚本加载较慢，React 执行前仍可能先绘制一帧。按 [Tailwind 深色模式指南](https://tailwindcss.com/docs/dark-mode)，把下面的普通脚本放在 `apps/shell/index.html` 的 `<head>` 中、`</head>` 之前。保留原有标签和 body 里的模块入口。
+```text
+apps/shell/
+├── index.html                       # 修改，在 head 中尽早应用已保存的偏好
+└── src/
+    ├── atoms/
+    │   └── theme.ts                 # 修改，仅补末尾换行
+    └── components/
+        └── providers/
+            └── app-providers.tsx    # 修改，仅补末尾换行
+```
+
+### 为什么已经保存了深色，刷新时还可能短暂变亮？
+
+浏览器先读 HTML。若样式已经加载、React 主模块还未执行，html 上暂时没有 dark 类，页面会使用浅色变量。主模块执行后，[getOnInit](https://jotai.org/docs/utilities/storage) 让 Jotai 在初始化时就拿到保存值，[useLayoutEffect](https://react.dev/reference/react/useLayoutEffect) 在 React 提交后、浏览器重绘前应用偏好。主模块开始执行之前的时间段，要由更早的代码处理。
+
+![首屏主题的读取和应用顺序](图解/03-首屏主题.png)
+
+### 只在 index.html 加一段普通脚本
+
+按 [Tailwind 深色模式指南](https://tailwindcss.com/docs/dark-mode)，在 `apps/shell/index.html` 的 `<title>shell</title>` 后、`</head>` 前手动插入下面的代码。保留原有标签和 body 内的模块入口。使用同步的普通内联脚本，省略 type="module"、async 和 defer，让浏览器解析到这里就执行。
 
 ```html
 <script>
-  // React 加载前应用主题，避免刷新深色页面时先显示浅色
+  // React 加载前应用主题，减少深色页面刷新时的浅色闪烁
   (() => {
-    let theme = "system";
+    let theme = "system"; // 首次访问或读取失败时跟随系统
+
     try {
-      const saved = JSON.parse(localStorage.getItem("huiyinli:theme") ?? "null");
-      if (saved === "light" || saved === "dark") theme = saved;
+      const raw = localStorage.getItem("huiyinli:theme");
+      // 和 themeAtom 共用同一个存储键
+
+      const saved = JSON.parse(raw ?? "null");
+      // 还原 Jotai 保存的 JSON 字符串
+
+      if (saved === "light" || saved === "dark") {
+        theme = saved; // 使用用户保存的主题偏好
+      }
     } catch {
       // 存储不可读或 JSON 损坏时，保留 system
     }
+
     const dark =
       theme === "dark" ||
-      (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", dark);
-    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+      (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    // 根据用户偏好和操作系统配色判断是否启用深色
+
+    const root = document.documentElement;
+    // 此时 html 元素已经存在，body 可能还未解析
+
+    root.classList.toggle("dark", dark);
+    // 提前启用共享 UI 包中的深色主题变量
+
+    root.style.colorScheme = dark ? "dark" : "light";
+    // 同步浏览器原生控件的配色
   })();
 </script>
 ```
 
-这个脚本只负责初始化。它与 atomWithStorage 使用同一个键和 JSON 编码。修改键名时要同时修改两处。系统监听仍只放在 ThemeProvider。
+这段代码只读一次偏好，随后由 ThemeProvider 接管系统监听和后续切换。Jotai 保存的是 JSON 字符串，要用 JSON.parse 还原后再和 dark 比较。手动选择优先于系统，缺失、无效或不可读时跟随系统。不要在这里调用 setItem，也不要再注册一份 change 监听。未来修改存储键时记得同步更新两处。
+
+### 做一次慢加载对照
+
+1. 让系统保持浅色，在网页选深色。确认浏览器本地存储的 `huiyinli:theme` 为 `"dark"`。
+2. 在开发者工具的网络面板临时限速并禁用缓存，刷新同一地址。观察 React 内容出现之前的底色。恢复原来的网络设置后再验证一次。
+3. 把系统改为深色，手选浅色刷新，页面应保持浅色。切回跟随系统后，改变系统配色，页面应继续响应，保存的值仍为 `"system"`。
+
+2026-12-21 在 Chrome 生产预览中暂停主模块请求，等待 CSS 加载后读取背景色，再放行主模块。修正前，在系统浅色、手选深色时，挂载前是 `oklch(1 0 0)`，挂载后是 `oklch(0.145 0 0)`。接入首屏脚本后，原项目前后均为深色。七组对照用例覆盖固定配色、跟随两种系统配色、无记录、未知值和损坏的 JSON，详见 [ISSUE-017](10-开发问题记录.md)。
 
 ## 7. 验收
 
@@ -358,4 +402,149 @@ bun run fmt:check
 - [x] 2026-12-21 原项目第 4 节在 localhost:5173 和生产预览验证通过。系统偏好变化能更新背景，手动模式不受影响。跟随系统时有一个监听，固定模式时为零，进入登录页配色保持。刷新回到 system。
 - [x] 2026-12-21 原项目已正确导出 ThemeProvider，Shell 构建、lint 和 84 个文件的格式检查通过。
 - [x] 2026-12-21 仅把原项目 theme.ts 换成第 5 节示例的独立副本已通过开发和生产预览检查。三种选择刷新恢复、跨标签页同步、删除键和无效存储值回退均正常。没有引入第 6 节脚本。
-- [ ] 原项目第 5 节待接入并验证。另有 app-providers.tsx 的末尾换行待复查。
+- [x] 2026-12-21 原项目第 5 节验证通过。开发服务和生产预览的三种偏好刷新恢复、重新打开页面、跨标签页同步、删除记录、无效 JSON 与未知值回退、系统监听清理均正常。
+- [x] 2026-12-21 原项目第 6～7 节验收。生产预览延迟主模块的七组输入在 React 挂载前后背景、dark 类与 color-scheme 一致，存储原值保留。开发服务与生产预览均通过持久化、系统监听、跨标签页、账号路由和窄屏检查。Shell 构建和 lint 通过。
+- [ ] `theme.ts` 与 `app-providers.tsx` 仍缺文件末尾换行。
+
+## 8. 主题切换有哪些可复用的组件
+
+### 只导入一个 React 组件
+
+第三方包 [@danfq/theme-toggle](https://github.com/danfq/theme-toggle#usage) 的 React 入口提供完整的图标按钮。以下为独立试用示例，原项目没有安装这个包。
+
+```tsx
+import { ThemeToggle } from "@danfq/theme-toggle/react"; // 从 React 子路径导入
+
+export function Header() {
+  return <ThemeToggle />; // 点击后在浅色、深色和跟随系统之间循环
+}
+```
+
+2026-12-21 在回音里的独立副本中试用 1.0.2。保留现有共享 CSS，移除副本的主题 Provider 和首屏脚本，仅在社区顶栏使用这个组件。构建通过，点击能切换 html 的 dark 类、跟随系统并在刷新后恢复。控件自带图标和样式，页面仍需提供对应的明暗配色。
+
+组件使用 `theme` 键和普通字符串，回音里使用 `huiyinli:theme` 键和 JSON。直接替换顶栏会留下两份偏好。仅挂载按钮时，直接进入没有顶栏的登录页未应用保存的深色，另一标签页也要刷新才换色，详见 [ISSUE-018](10-开发问题记录.md)。作者另提供首屏脚本，适用于需要在 React 挂载前初始化配色的场景。
+
+### 项目已配置主题管理时
+
+[shadcn 的 Vite 指南](https://ui.shadcn.com/docs/dark-mode/vite#add-a-mode-toggle) 给出了 ModeToggle 示例。它组合 Button、DropdownMenu、太阳与月亮图标，用户选中菜单项后调用 setTheme。2026-12-21 使用本项目 shadcn CLI 4.24.1 查询官方注册表，未查到名为 mode-toggle 的独立条目。
+
+| 要解决的问题 | 回音里当前实现                                           | 可选做法                                                                                                                                                                                                                                         |
+| ------------ | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 选择偏好     | Shell 的 ThemeSwitcher 已可复用，顶栏展示三个共享 Button | 省空间时用 [DropdownMenu](https://ui.shadcn.com/docs/components/base/dropdown-menu)，三选一也可用 [RadioGroup](https://ui.shadcn.com/docs/components/base/radio-group)。[Switch](https://ui.shadcn.com/docs/components/base/switch) 只有开关两态 |
+| 保存偏好     | themeAtom 与 useTheme 读写用户选择                       | 沿用一个偏好来源。官网示例的原始字符串与 [Jotai 默认 JSON 编码](https://jotai.org/docs/utilities/storage) 不同                                                                                                                                   |
+| 应用偏好     | ThemeProvider 更新 html，按需监听系统                    | 各路由共享根部的 Provider                                                                                                                                                                                                                        |
+| 首屏配色     | index.html 在 React 前设置配色                           | 普通 React 按钮在挂载后才能响应交互，仍需保留早期初始化                                                                                                                                                                                          |
+
+如果只在 Shell 中复用，直接渲染 `<ThemeSwitcher />`。将来若多个应用需要相同控件，可把仅接收 value 和 onValueChange 的展示部分抽到 packages/ui。Shell 保留 useTheme，UI 包不用依赖 Shell 的路径别名或 Jotai Store。当前项目采用 Base UI，若改用菜单，应参考其 DropdownMenuTrigger 的 render 写法。
+
+[shadcn 的 Next.js 指南](https://ui.shadcn.com/docs/dark-mode/next) 还展示了 next-themes。回音里使用 Vite，现有状态和初始化逻辑已覆盖这次练习，无需再并行接入另一套主题管理。
+
+## 9. 颜色设计建议：在业务语义色上试用 light-dark()
+
+**设计讨论，尚未合入原项目。** 现有 Jotai 偏好、首屏脚本、ThemeProvider 以及 shadcn 主题继续使用。先用健康页的成功、失败状态做小范围练习，再根据浏览器支持范围决定是否扩展到其余颜色。
+
+### 只保存一个偏好
+
+| 层次     | 职责             | 在回音里如何使用                                                                |
+| -------- | ---------------- | ------------------------------------------------------------------------------- |
+| Jotai    | 保存用户选择     | 只存 light、dark、system。系统变化时保留 system                                 |
+| Shell    | 算出当前实际配色 | 首屏脚本和 ThemeProvider 以相同规则同时更新 html.dark 与 color-scheme           |
+| 共享 UI  | 管理颜色的用途   | 保留 background、foreground、primary 等现有变量。新增状态标签用一对底色和文字色 |
+| 业务组件 | 决定语义         | 根据请求结果选成功或失败，CSS 决定同一状态在当前配色下的颜色                    |
+
+[shadcn 主题规范](https://ui.shadcn.com/docs/theming)采用成对的底色和前景色。现有 `@custom-variant dark` 和 Button 的 `dark:bg-input/30` 等仍依赖 [.dark 选择器](https://tailwindcss.com/docs/dark-mode)。[light-dark()](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark) 读取元素生效的 color-scheme。Shell 已经给 html 设置明确的 light 或 dark，新增变量即可工作，无需再创建一个模式 atom 或系统监听。
+
+例如系统为深色、用户固定浅色时，两边都要采用浅色。单独给 CSS 设置 `color-scheme: light dark` 让浏览器自动选择，无法替代现有按钮对手动偏好和 .dark 类的同步。
+
+### 如果采用，先试两个文件
+
+```text
+回音里社区/
+├── packages/ui/src/styles/
+│   └── globals.css       # 修改，添加状态颜色及 Tailwind 映射
+└── apps/shell/src/components/health/
+    └── health-page.tsx   # 修改，根据请求结果显示状态标签
+```
+
+**共享颜色**　在 globals.css 的 `@layer base` 之前加入以下内容，保留原有导入、扫描声明、主题变量和注释。已有 `@theme inline` 也可以合并，保留一份状态映射即可。以下色值是练习示例。
+
+```css
+/* 状态标签的底色和文字颜色成对定义 */
+@theme inline {
+  --color-status-success: var(--status-success);
+  --color-status-success-foreground: var(--status-success-foreground);
+  --color-status-error: var(--status-error);
+  --color-status-error-foreground: var(--status-error-foreground);
+}
+
+:root {
+  /* 旧浏览器使用已有的中性配色，文字仍可区分状态 */
+  --status-success: var(--muted);
+  --status-success-foreground: var(--foreground);
+  --status-error: var(--muted);
+  --status-error-foreground: var(--foreground);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    /* 第一个值用于浅色，第二个值用于深色 */
+    --status-success: light-dark(#dcfce7, #052e16);
+    --status-success-foreground: light-dark(#166534, #86efac);
+    --status-error: light-dark(#fee2e2, #450a0a);
+    --status-error-foreground: light-dark(#991b1b, #fca5a5);
+  }
+}
+```
+
+使用 [Tailwind 的 @theme inline](https://tailwindcss.com/docs/theme#referencing-other-variables) 映射到工具类。若项目只支持具备 light-dark() 颜色能力的现代浏览器，可省略备用值和 @supports 外层，直接在 :root 定义配色。若要兼容旧浏览器，保留条件判断，避免浏览器接受了自定义属性中的未知函数，却在应用到实际颜色时丢失有效值。
+
+**健康页**　将连接状态那一段改成下面的 JSX，保持查询、重试、原注释和其他按钮不变。保留明确的文字提示，避免用户只靠颜色区分状态。
+
+```tsx
+<p>
+  连接状态：
+  <span
+    className={
+      error
+        ? "bg-status-error text-status-error-foreground rounded-md px-2 py-1"
+        : "bg-status-success text-status-success-foreground rounded-md px-2 py-1"
+    }
+  >
+    {error ? "刷新失败，当前为上次数据" : "在线"}
+  </span>
+</p>
+```
+
+### 2026-12-21 副本验证
+
+使用与原项目相同的 Shell、共享样式与依赖版本，只改上述两个源文件。Chrome 159、Vite 8.4.4、Tailwind 4.3.5 下，构建和 lint 通过。浏览器模拟成功和 502 响应，在开发模式与生产预览中验证了手选模式、系统切换、刷新恢复和失败后重试。
+
+| 实验条件                            | 现有页面 | 新状态标签 |
+| ----------------------------------- | -------- | ---------- |
+| 有 .dark，color-scheme 为 dark      | 深色     | 深色       |
+| 移除 .dark，color-scheme 仍为 dark  | 浅色     | 深色       |
+| 保留 .dark，color-scheme 改为 light | 深色     | 浅色       |
+
+后两行是刻意拆开两种机制的对照。不要把这种不同步作为产品配置。只在 Chrome 验证，尚未对其他浏览器或旧版本做兼容性验收。
+
+## 10. 参考项目如何区分偏好与生效颜色
+
+2026-12-21 设计对照，回音里仍使用第 4～6 节的实现。参考 ERP 的主应用将菜单选择、系统外观和页面实际配色分开。账号菜单读写三选一偏好。系统偏好来自可复用的媒体查询 Atom。派生 Atom 结合这两个值，只返回 light 或 dark，供需要知道实际配色的组件使用。
+
+| 菜单选择 | 系统外观 | 根元素 class | data-theme | CSS color-scheme |
+| -------- | -------- | ------------ | ---------- | ---------------- |
+| 浅色     | 深色     | light        | light      | light            |
+| 深色     | 浅色     | dark         | dark       | dark             |
+| 跟随系统 | 浅色     | light        | 无         | light dark       |
+| 跟随系统 | 深色     | dark         | 无         | light dark       |
+
+跟随系统时删除 data-theme，让浏览器在两种允许的方案中选择。根元素的 class 同时标出实际配色，方便菜单阴影等特殊样式使用。普通文字、背景和状态图标只引用颜色变量。需要重绘的 Canvas 可以订阅派生 Atom，避免各组件重复监听系统。
+
+### 对回音里的取舍
+
+- 先保留现有 Jotai 存储、首屏脚本和 Tailwind 映射。参考项目用 StyleX 引用共享 CSS 变量，这里的 `@theme inline` 也能让组件按用途使用颜色。
+- 当图表或 Canvas 开始需要知道实际配色时，再考虑提取 `resolvedThemeAtom`。菜单始终绑定用户偏好，避免系统变暗后把「跟随系统」错误高亮成「深色」。
+- 如果改为由 CSS 的 data-theme 选择器控制配色，首屏脚本和 ThemeProvider 要一起调整，移除旧的内联 color-scheme，防止它覆盖样式表。继续同步 .dark 供 shadcn 使用。
+- 参考项目的自定义存储读写普通字符串，未提供 subscribe。隔离测试中，另一个标签页读取到新存储值，但已挂载的主题要刷新才变化。回音里继续保留已经验证的 JSON 持久化和同源同步。
+
+验证范围为参考主应用的主题 Atom、媒体查询 Atom、ThemeProvider 与配色 CSS，在 Chrome 隔离页面上替换了图标容器和菜单外壳。以上结果不代表完整 ERP 的端到端验收。

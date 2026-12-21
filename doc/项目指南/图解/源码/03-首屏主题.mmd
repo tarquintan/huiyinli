@@ -1,0 +1,15 @@
+sequenceDiagram
+    participant H as head 内联脚本
+    participant S as localStorage
+    participant P as 页面 / html
+    participant R as Jotai 与 React
+    Note over H,R: 首屏阶段 · 主模块尚未执行
+    H->>S: 读取 huiyinli:theme
+    S-->>H: 返回 JSON 字符串或空值
+    Note over H,S: 无效值回退 system，按需查询系统配色
+    H->>P: 设置 dark 类和 color-scheme
+    Note over H,R: 应用启动 · 接管后续切换
+    R->>S: 初始化 themeAtom，读取同一个键
+    S-->>R: 恢复偏好，缺失时使用 system
+    R->>P: ThemeProvider 同步配色
+    Note over P,R: 仅在 system 模式下监听系统变化
