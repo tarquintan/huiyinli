@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课：共享按钮](03-05-Tailwind与shadcn.md) · [V1 进度](08-V1开发与验收.md)
 
-**进度**　2026-12-21，第 4 节待修正。原项目已正确导出 ThemeProvider，但 AppProviders 尚未挂载它。按钮能切换选中态，页面没有换色。直接查看第 4 节的 AppProviders 代码，见 [ISSUE-015](10-开发问题记录.md)。
+**进度**　2026-12-21，原项目第 4 节功能已通过。下一步做第 5 节，给普通 atom 加上持久化。另有一处末尾换行待整理，见 [ISSUE-002](10-开发问题记录.md)。
 
 ## 1. 先分清用户选择和页面配色
 
@@ -204,7 +204,7 @@ export function ThemeProvider({ children }: PropsWithChildren) {
 
 ### 修改 app-providers.tsx
 
-当前 `src/components/providers/app-providers.tsx` 仅返回 QueryClientProvider。保留 queryClient 和该外层组件，按下面的顺序挂载另外两个 Provider。JotaiProvider 让 ThemeProvider 和顶栏共享一个 Store。ThemeProvider 执行主题同步逻辑，控制 html 的 dark 类与 color-scheme。只添加 import 而没有在 JSX 中挂载组件，副作用仍不会运行。
+原项目已按下方顺序挂载 Provider。JotaiProvider 让 ThemeProvider 和顶栏共享一个 Store。ThemeProvider 执行主题同步逻辑，控制 html 的 dark 类与 color-scheme。只添加 import 而没有在 JSX 中挂载组件，副作用仍不会运行。
 
 ```tsx
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -235,24 +235,66 @@ export function AppProviders({ children }: PropsWithChildren) {
 
 ## 5. 换成 atomWithStorage，刷新后恢复选择
 
-用以下代码替换第 2 节的 `src/atoms/theme.ts`。仍然只导出一份 themeAtom。其他文件保持不变。
+**先做一次对照**　系统是浅色时手动点「深色」，刷新页面。现在选中项会回到「跟随系统」，因为普通 atom 的值只保存在当前 Jotai Store 中。完成本节后重复这个操作，应继续选中「深色」。
+
+```text
+apps/shell/src/
+├── atoms/
+│   └── theme.ts                  # 修改，为主题偏好添加持久化
+└── components/
+    └── providers/
+        └── app-providers.tsx     # 修改，仅补齐末尾换行
+```
+
+Jotai 3.1.0 已提供 `jotai/utils`，无需安装新依赖。手动修改 `src/atoms/theme.ts`，保留导出名、类型和原注释。继续通过 useTheme 获取偏好和调用 setTheme。旧的普通 atom 定义应替换掉。
 
 ```ts
-import { atomWithStorage } from "jotai/utils";
+import { atomWithStorage } from "jotai/utils"; // 引入 Jotai 创建原子的函数，自动读写本地存储
 
-export type ThemePreference = "light" | "dark" | "system"; // 用户可以选择三种模式
+export type ThemePreference = "light" | "dark" | "system";
+// 定义主题偏好的联合类型，只允许这三个值
 
+// 创建主题状态，默认跟随系统
+// 在组件外部创建，确保多个组件引用同一个 atom
 export const themeAtom = atomWithStorage<ThemePreference>(
-  "huiyinli:theme", // 当前站点的 localStorage 键
-  "system", // 第一次打开时跟随系统
-  undefined, // 使用 Jotai 默认的 JSON 存储和跨标签页同步
-  { getOnInit: true }, // 首次读取 atom 时就使用已保存的偏好
+  "huiyinli:theme", // localStorage 中保存主题偏好的键
+  "system", // 没有保存过偏好时，默认跟随系统
+  undefined, // 使用 Jotai 默认的 localStorage 和 JSON 编解码
+  { getOnInit: true }, // 初始化时就读取已保存的偏好
 );
 ```
 
-[Jotai Storage](https://jotai.org/docs/utilities/storage) 的默认实现使用 JSON 存储，并监听同源其他标签页的 storage 事件。初次访问没有记录时使用 system，直到用户选择才需要写入。三个值都可以持久化，不要再用另一个 useEffect 手动写同一个键。
+### 这一次点击和刷新做了什么
 
-**第三次观察**　先选深色再刷新。在浏览器开发者工具的 Application → Local Storage 中展开当前站点，键为 `huiyinli:theme`，值为 `"dark"`，双引号来自 JSON 序列化。切回跟随系统后应保存 `"system"`。改变系统配色不会改写该值。开发和预览常使用不同端口，存储各自独立。
+1. 点击「深色」触发已有的 `setTheme("dark")`。Jotai 更新当前 Store，并将偏好以 JSON 字符串写入 `localStorage`。原来的 ThemeProvider 照常更新 html。
+2. 刷新会重建 Store。初始化时读取 `huiyinli:theme`，把 JSON 字符串解析回 `dark`。没有记录时回退为 `system`。第一次访问时存储里暂时没有这个键是正常的。
+3. 点「跟随系统」后保存 `system`。操作系统切换配色时只执行 applyTheme，已保存的偏好和按钮选中态保持不变。
+
+第三个参数传 `undefined` 是为了沿用默认存储并传入第四个参数。无需另写 useEffect 保存偏好，也无需手动调用 JSON.stringify。参考 [Jotai Storage](https://jotai.org/docs/utilities/storage)。
+
+### getOnInit 改变了哪一步
+
+默认值为 false。用 Jotai 3.1.0 做对照，在存储已有 `"dark"`、默认偏好为 `system` 的情况下，读取到的结果如下。
+
+| getOnInit | 初始化时 | 组件挂载并订阅后 |
+| --------- | -------- | ---------------- |
+| false     | system   | dark             |
+| true      | dark     | dark             |
+
+两种设置都能保存偏好。开启后可以避免先用默认值再切换到已保存值。React 主脚本执行前的首屏配色由第 6 节单独处理。
+
+### 在浏览器确认结果
+
+点击后，在浏览器开发者工具的「应用 → 本地存储」中选中当前站点，或在控制台只读检查。
+
+```js
+localStorage.getItem("huiyinli:theme"); // 选深色后，字符串内容含 JSON 双引号
+JSON.parse(localStorage.getItem("huiyinli:theme") ?? "null"); // 解析后得到 dark，键不存在时返回 null
+```
+
+同一个浏览器窗口再开一个同源标签页，一个打开首页，一个打开设置页。改变任意一页的偏好，另一页也应同步。当前页由 Jotai Store 更新，其他同源标签页由默认存储监听 [storage 事件](https://developer.mozilla.org/en-US/docs/Web/API/Window/storage_event)。协议、主机名、端口都要一致，避免混用 localhost 与 127.0.0.1 或开发与预览端口。
+
+最后在仓库根目录运行 [Oxfmt 脚本](https://oxc.rs/docs/guide/usage/formatter/quickstart) `bun run fmt` 和 `bun run fmt:check`。第一条会格式化匹配的文件，包括 app-providers.tsx 的末尾换行。
 
 ## 6. 可选，减少首屏闪色
 
@@ -313,6 +355,7 @@ bun run fmt:check
 - [x] 主题按钮的过渡效果可能导致短暂低对比度，副本已用 transition-none 解决，见 [ISSUE-013](10-开发问题记录.md)。
 - [x] 2026-12-21 原项目已安装 Jotai 3.1.0。独立 Store 验证 themeAtom 默认值为 system，订阅收到 dark、light、system 三次更新。Shell 类型检查、构建、lint 和格式检查通过。
 - [x] 2026-12-21 原项目第 3 节验证通过。开发模式和生产预览都能切换选中态，跳到设置和个人资料后仍保留选择，刷新回到 system。320px 和 375px 宽度没有横向溢出。布局文件的格式差异单独记入 [ISSUE-002](10-开发问题记录.md)。
-- [x] 第 4 节仅在独立副本验证。系统偏好变化能更新背景，手动模式不受影响。跟随系统时有一个监听，固定模式时为零，进入登录页配色保持。刷新回到 system。
+- [x] 2026-12-21 原项目第 4 节在 localhost:5173 和生产预览验证通过。系统偏好变化能更新背景，手动模式不受影响。跟随系统时有一个监听，固定模式时为零，进入登录页配色保持。刷新回到 system。
 - [x] 2026-12-21 原项目已正确导出 ThemeProvider，Shell 构建、lint 和 84 个文件的格式检查通过。
-- [ ] 原项目仍待挂载 ThemeProvider。仅修改 AppProviders 的练习副本已验证三种偏好、登录页配色和系统监听清理。正式接入验证通过后再做第 5 节持久化。
+- [x] 2026-12-21 仅把原项目 theme.ts 换成第 5 节示例的独立副本已通过开发和生产预览检查。三种选择刷新恢复、跨标签页同步、删除键和无效存储值回退均正常。没有引入第 6 节脚本。
+- [ ] 原项目第 5 节待接入并验证。另有 app-providers.tsx 的末尾换行待复查。
