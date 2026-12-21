@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课：共享按钮](03-05-Tailwind与shadcn.md) · [V1 进度](08-V1开发与验收.md)
 
-**进度**　2026-12-21，原项目已安装 Jotai 3.1.0，完成普通 themeAtom 和 useTheme。直接从第 3 节开始，在社区顶栏观察按钮选中态。第 4～6 节再接通全局主题和持久化。
+**进度**　2026-12-21，第 4 节待修正。原项目已正确导出 ThemeProvider，但 AppProviders 尚未挂载它。按钮能切换选中态，页面没有换色。直接查看第 4 节的 AppProviders 代码，见 [ISSUE-015](10-开发问题记录.md)。
 
 ## 1. 先分清用户选择和页面配色
 
@@ -24,24 +24,17 @@
 bun add jotai
 ```
 
-Bun 会更新 Shell 的 package.json 和根目录 bun.lock。确认 jotai 在 Shell 的 dependencies 中。共享 UI 包已有 Button、浅色变量和 .dark 变量，在本课中不修改。下面的目录和文件手动创建或合并，空文件无法提供对应导出。
-
-```text
-apps/shell/
-├── index.html                                   # 第 6 节可选，减少首屏闪色
-└── src/
-    ├── atoms/theme.ts                           # 新建，偏好定义
-    ├── hooks/use-theme.ts                       # 新建，读写与校验
-    └── components/
-        ├── core/
-        │   ├── actions/theme-switcher.tsx       # 新建，三种模式按钮
-        │   └── shell/community-layout.tsx       # 修改，放入顶栏
-        └── providers/
-            ├── theme-provider.tsx               # 新建，同步系统与 html
-            └── app-providers.tsx                # 修改，覆盖全部路由
-```
+Bun 会更新 Shell 的 package.json 和根目录 bun.lock。确认 jotai 在 Shell 的 dependencies 中。下面按批次列出手动创建或合并的文件，空文件无法提供对应导出。
 
 ## 2. 先用普通 atom 学习共享状态
+
+```text
+apps/shell/src/
+├── atoms/
+│   └── theme.ts       # 新增，定义主题偏好
+└── hooks/
+    └── use-theme.ts   # 新增，读取、校验和修改偏好
+```
 
 新建 `src/atoms/theme.ts`。第一轮故意只存在内存里。第 5 节会在同一个文件换成带持久化的版本。想直接实现最终效果，可以一开始就用第 5 节的文件内容。
 
@@ -74,20 +67,12 @@ export function useTheme() {
 
 ## 3. 让按钮修改偏好
 
-本批新建一个组件，修改一个布局。已有的 atom 和 Hook 保持不变。
-
 ```text
-apps/shell/src/
-├── atoms/
-│   └── theme.ts                   # 复用，保存当前偏好
-├── hooks/
-│   └── use-theme.ts               # 复用，读取和更新偏好
-└── components/
-    └── core/
-        ├── actions/
-        │   └── theme-switcher.tsx # 新建，选择浅色、深色或跟随系统
-        └── shell/
-            └── community-layout.tsx # 修改，将切换按钮放到登录链接旁
+apps/shell/src/components/core/
+├── actions/
+│   └── theme-switcher.tsx    # 新增，选择浅色、深色或跟随系统
+└── shell/
+    └── community-layout.tsx  # 修改，将切换按钮放到登录链接旁
 ```
 
 新建 `src/components/core/actions/theme-switcher.tsx`。选中态比较的是用户偏好。即使系统当前为深色，选择 system 时高亮的也应该是「跟随系统」。
@@ -165,51 +150,76 @@ bun run dev
 
 ## 4. 让整页响应偏好和系统变化
 
-新建 `src/components/providers/theme-provider.tsx`。切换到 system 时立即读取系统，再注册监听。切回固定模式或卸载时清理监听。系统变化只调用 applyTheme，不调用 setTheme，因此不会把 system 写成固定颜色。
+```text
+apps/shell/src/components/providers/
+└── app-providers.tsx  # 修改，在 QueryClientProvider 内挂载 JotaiProvider 和 ThemeProvider
+```
+
+**如何定位**　点「深色」后选中按钮的 aria-pressed 变为 true，但 html 没有 dark 类。临时给 html 加上 dark 后页面马上变暗。说明按钮已经能更新状态，共享样式也能生效，接下来应检查负责连接两者的 ThemeProvider 是否已挂载。
+
+### 已有的主题同步逻辑
+
+原项目的 `theme-provider.tsx` 已正确实现以下逻辑，无需再次修改。用户选择 system 后只更新实际配色，偏好仍保持 system。切回固定模式或卸载时清理监听。
 
 ```tsx
 import { type PropsWithChildren, useLayoutEffect } from "react";
 
-import { useTheme } from "@/hooks/use-theme";
+import { useTheme } from "@/hooks/use-theme"; // 引入主题 Hook
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const { theme } = useTheme();
+  const { theme } = useTheme(); // 获取用户当前选择的主题偏好
 
   useLayoutEffect(() => {
-    const root = document.documentElement; // 页面最外层的 html 元素
-    const media = window.matchMedia("(prefers-color-scheme: dark)"); // 系统是否偏好深色
+    const root = document.documentElement; // 获取页面最外层的 html 元素
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    // 获取操作系统的深色模式媒体查询对象
 
     function applyTheme() {
       const dark = theme === "dark" || (theme === "system" && media.matches);
-      root.classList.toggle("dark", dark); // 触发共享 UI 包里的 .dark 变量
-      root.style.colorScheme = dark ? "dark" : "light"; // 同步原生表单和滚动条
+      // 用户选择深色，或者选择跟随系统且系统当前为深色
+
+      root.classList.toggle("dark", dark);
+      // true 添加 dark 类，false 移除 dark 类
+
+      root.style.colorScheme = dark ? "dark" : "light";
+      // 同步浏览器原生表单、滚动条等控件的配色
     }
 
-    applyTheme(); // 首次挂载和每次切换偏好时立即应用
+    applyTheme(); // 首次挂载或主题偏好变化时立即应用
 
-    if (theme !== "system") return; // 手动选定颜色后，无需监听系统
+    if (theme !== "system") return;
+    // 固定浅色或深色时，无需监听操作系统变化
+
     media.addEventListener("change", applyTheme);
-    return () => media.removeEventListener("change", applyTheme); // 切换模式或卸载时清理
-  }, [theme]);
+    // 监听操作系统主题变化
 
-  return children;
+    return () => media.removeEventListener("change", applyTheme);
+    // 切换主题模式或者组件卸载时清理事件监听
+  }, [theme]); // 主题偏好发生变化时重新执行
+
+  return children; // 渲染内部的所有子组件
 }
 ```
 
-修改 `src/components/providers/app-providers.tsx`。保留 QueryClientProvider 和同一个 queryClient，避免丢失查询缓存。JotaiProvider 提供 Store，ThemeProvider 将偏好应用到 DOM。让二者都位于路由外层，登录、注册和设置页即可使用同一套主题。
+### 修改 app-providers.tsx
+
+当前 `src/components/providers/app-providers.tsx` 仅返回 QueryClientProvider。保留 queryClient 和该外层组件，按下面的顺序挂载另外两个 Provider。JotaiProvider 让 ThemeProvider 和顶栏共享一个 Store。ThemeProvider 执行主题同步逻辑，控制 html 的 dark 类与 color-scheme。只添加 import 而没有在 JSX 中挂载组件，副作用仍不会运行。
 
 ```tsx
 import { QueryClientProvider } from "@tanstack/react-query";
-import { Provider as JotaiProvider } from "jotai"; // 为 Shell 提供独立的状态存储
+import { Provider as JotaiProvider } from "jotai"; // 引入并重命名 Jotai Provider
 import type { PropsWithChildren } from "react";
 
-import { ThemeProvider } from "@/components/providers/theme-provider";
+import { ThemeProvider } from "@/components/providers/theme-provider"; // 主题管理
 import { queryClient } from "@/lib/query-client";
 
 export function AppProviders({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
+      {/* 为 Shell 提供独立的 Jotai Store */}
       <JotaiProvider>
+        {/* 统一管理整个应用的主题 */}
         <ThemeProvider>{children}</ThemeProvider>
       </JotaiProvider>
     </QueryClientProvider>
@@ -217,9 +227,9 @@ export function AppProviders({ children }: PropsWithChildren) {
 }
 ```
 
-`src/main.tsx` 已有 StrictMode、AppProviders、RouterProvider 和 `@/index.css`，保持原样。无需重新添加 .dark 变量，也无需引入新的样式文件。
+**复查**　在 `apps/shell` 执行 `bun run build`，并在浏览器实际点击按钮。即使未挂载 ThemeProvider，编译也可以通过，因此要同时观察选中项、html 类名和背景颜色。
 
-**第二次观察**　点击深色，检查 html 上出现 dark，点击浅色时 dark 消失。选中跟随系统后改变操作系统配色，页面应立即变化。固定为浅色后再改变系统，页面应保持浅色。
+**第二次观察**　点击深色，检查 html 上出现 dark，点击浅色时 dark 消失。选中跟随系统后改变操作系统配色，页面应立即变化。固定为浅色后再改变系统，页面应保持浅色。进入登录页后配色应保留。此时普通 atom 仍保存在内存中，刷新页面会回到跟随系统。
 
 参考 [Jotai Provider](https://jotai.org/docs/core/provider) · [React useLayoutEffect](https://react.dev/reference/react/useLayoutEffect) · [MDN matchMedia](https://developer.mozilla.org/en-US/docs/Web/API/Window/matchMedia)。
 
@@ -302,4 +312,7 @@ bun run fmt:check
 - [x] 副本 Chrome 开发模式与生产预览均通过上表检查。跟随系统时只有一个媒体查询监听，固定模式时为零。阻止 React 主脚本加载后，head 脚本仍能按已保存偏好加上 dark 类。
 - [x] 主题按钮的过渡效果可能导致短暂低对比度，副本已用 transition-none 解决，见 [ISSUE-013](10-开发问题记录.md)。
 - [x] 2026-12-21 原项目已安装 Jotai 3.1.0。独立 Store 验证 themeAtom 默认值为 system，订阅收到 dark、light、system 三次更新。Shell 类型检查、构建、lint 和格式检查通过。
-- [ ] 原项目待接入顶栏、全局配色和持久化后单独验证。存储范围为当前浏览器和同源站点，清理站点数据后恢复默认值。
+- [x] 2026-12-21 原项目第 3 节验证通过。开发模式和生产预览都能切换选中态，跳到设置和个人资料后仍保留选择，刷新回到 system。320px 和 375px 宽度没有横向溢出。布局文件的格式差异单独记入 [ISSUE-002](10-开发问题记录.md)。
+- [x] 第 4 节仅在独立副本验证。系统偏好变化能更新背景，手动模式不受影响。跟随系统时有一个监听，固定模式时为零，进入登录页配色保持。刷新回到 system。
+- [x] 2026-12-21 原项目已正确导出 ThemeProvider，Shell 构建、lint 和 84 个文件的格式检查通过。
+- [ ] 原项目仍待挂载 ThemeProvider。仅修改 AppProviders 的练习副本已验证三种偏好、登录页配色和系统监听清理。正式接入验证通过后再做第 5 节持久化。
