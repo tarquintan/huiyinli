@@ -1,5 +1,6 @@
 import { Button } from "@huiyinli/ui/components/button";
 import { ButtonAsync } from "@huiyinli/ui/components/button-async";
+import { cn } from "@huiyinli/ui/lib/utils";
 
 import { ServerTime } from "@/components/health/status/server-time";
 import { useHealth } from "@/hooks/use-health";
@@ -39,7 +40,19 @@ export function HealthPage() {
 
       <p>
         连接状态：
-        {error ? "🔴 刷新失败，当前为上次数据" : "🟢 在线"}
+        <span
+          className={cn(
+            "inline-block rounded-md px-2 py-1 text-sm font-medium",
+            // 状态标签的公共样式
+
+            error
+              ? "bg-status-error text-status-error-foreground"
+              : "bg-status-success text-status-success-foreground",
+            // 根据请求结果选择对应的语义化颜色
+          )}
+        >
+          {error ? "刷新失败，当前为上次数据" : "在线"}
+        </span>
       </p>
 
       <ServerTime />
