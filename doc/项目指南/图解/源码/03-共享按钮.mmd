@@ -1,8 +1,11 @@
 flowchart TB
-    SHELL["Shell · health-page.tsx"] -->|"pending / onClick"| P["packages/ui · PendingButton"]
-    P --> B["shadcn · Button"]
-    V["Vite · @tailwindcss/vite"] --> T["生成工具类"]
-    S["Shell · src/index.css"] -->|"@import + @source"| T
-    G["UI · src/theme/globals.css"] -->|"主题 + @source"| T
-    B --> D["浏览器 · 可刷新按钮"]
+    subgraph R["组件调用 · 接入目标"]
+      H["Shell · HealthPage"] -->|"pending / onClick"| P["UI · PendingButton"]
+      P -->|"disabled / aria-busy"| B["UI · shadcn Button"]
+    end
+    subgraph C["样式构建 · 接入目标"]
+      S["Shell · src/index.css"] -->|"@import @huiyinli/ui/globals.css"| G["UI · src/styles/globals.css"]
+      G -->|"主题变量与工具类"| T["Vite · @tailwindcss/vite"]
+    end
+    B --> D["/health · 刷新时禁用按钮，响应后恢复并更新时间"]
     T --> D

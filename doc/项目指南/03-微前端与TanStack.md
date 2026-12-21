@@ -305,7 +305,7 @@ apps/shell/src/
 
 #### 独立 UI 工作区（先验证跨包引用，再接入 shadcn）
 
-先做[跨包按钮练习](03-04-第一个共享UI包.md)。根工作区已匹配 packages/*。当前 packages/ui 已导出原生 PendingButton。下一步按 [Tailwind v4 与 shadcn/ui](03-05-Tailwind与shadcn.md) 完成样式接入。Shell 通过 @/index.css 引入应用样式。以下为目标布局，沿用独立的 theme/ 目录。
+先做[跨包按钮练习](03-04-第一个共享UI包.md)。根工作区已匹配 packages/*。当前 packages/ui 已导出原生 PendingButton。下一步按 [Tailwind v4 与 shadcn/ui](03-05-Tailwind与shadcn.md) 完成样式接入。Shell 通过 @/index.css 引入应用样式。以下为目标布局。当前已按官网示例使用 styles/globals.css 与 lib/utils.ts，接入时沿用已有路径。
 
 ```text
 packages/ui/
@@ -319,15 +319,15 @@ packages/ui/
     │   ├── dialog.tsx
     │   └── input.tsx
     ├── lib/
-    │   └── cn.ts
-    └── theme/
+    │   └── utils.ts
+    └── styles/
         └── globals.css
 ```
 
 - UI 包只依赖通用展示能力，不引用应用的路由、登录会话、请求或业务状态。Shell、Feed、Message 通过工作区包名使用组件。应用中不再维护另一套 shared/ui。
 - 业务组合留在应用中。例如 UI 包提供 Button、Input，Shell 的 auth 模块组合登录表单并处理提交。Shell 的 shared 仅放应用内多处复用的业务展示。
-- theme/globals.css 维护共享的 Tailwind 入口与主题变量。Shell 管理 Jotai 偏好、跟随系统和主题切换。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
-- 计划在 apps/shell 和 packages/ui 各自配置 components.json，保持 style、iconLibrary 和 baseColor 一致。两者的 tailwind.css 分别指向 ../../packages/ui/src/theme/globals.css 和 src/theme/globals.css。aliases.ui 指向 @huiyinli/ui/components，aliases.utils 指向 @huiyinli/ui/lib/cn，并通过包 exports 暴露对应路径及样式入口。
+- styles/globals.css 维护共享的 Tailwind 入口与主题变量。Shell 管理 Jotai 偏好、跟随系统和主题切换。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
+- apps/shell 和 packages/ui 已各自配置 components.json。Shell 的 aliases.components 指向 @/components/blocks，接收 CLI 生成的应用组件。两份配置保持 style、iconLibrary 和 baseColor 一致。两者的 tailwind.css 分别指向 ../../packages/ui/src/styles/globals.css 和 src/styles/globals.css。aliases.ui 指向 @huiyinli/ui/components，aliases.utils 指向 @huiyinli/ui/lib/utils，并通过包 exports 暴露对应路径及样式入口。
 - 保留现有 PendingButton，将底层替换为 Button，验证跨包导入、样式及禁用状态，再逐步引入其他组件。
 
 参考 [shadcn Monorepo](https://ui.shadcn.com/docs/monorepo) · [主题](https://ui.shadcn.com/docs/theming)
