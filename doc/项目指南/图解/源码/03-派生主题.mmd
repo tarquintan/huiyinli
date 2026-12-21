@@ -1,0 +1,45 @@
+---
+title: 回音里 · 03-07　从用户偏好得到页面配色
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+    clusterBkg: '#F5F8FC'
+    clusterBorder: '#D8E3F0'
+  flowchart:
+    curve: linear
+    nodeSpacing: 40
+    rankSpacing: 58
+    padding: 15
+    diagramPadding: 26
+    subGraphTitleMargin:
+      top: 8
+      bottom: 12
+    wrappingWidth: 245
+---
+flowchart TB
+    subgraph USER["用户选择 · 保存在浏览器"]
+        S("storedThemeAtom<br/>huiyinli:theme") <-->|"校验读取 · 原样写入"| P("themeAtom<br/>light / dark / system")
+        B("ThemeSwitcher<br/>useTheme()") <-->|"显示偏好 · setTheme"| P
+    end
+    subgraph SYS["系统外观 · 按需订阅"]
+        W("matchMedia<br/>系统是否偏好深色") -->|"首次订阅和变化时同步"| M("systemPrefersDarkAtom<br/>true / false")
+    end
+    P -->|"每次读取偏好"| R("resolvedThemeAtom<br/>light 或 dark")
+    M -.->|"仅 system 时读取"| R
+    R -->|"useResolvedTheme()"| T("ThemeProvider<br/>html.dark 与 color-scheme")
+    classDef pref fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef os fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    classDef result fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef dom fill:#F2F5FA,stroke:#A2B8CC,color:#173959,stroke-width:1.5px
+    class S,P,B pref
+    class W,M os
+    class R result
+    class T dom
+    style USER fill:#F5F8FE,stroke:#D5E1F5,color:#214F95
+    style SYS fill:#F1FAF7,stroke:#CEEAE3,color:#12665A
+    linkStyle 4 stroke:#0E816E,stroke-width:2px
