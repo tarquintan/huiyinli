@@ -13,7 +13,7 @@
     └── health-page.tsx           # 修改，连接状态按请求结果选择颜色
 ```
 
-**进度**　2026-12-21，阶段 1 工程，进行中。原项目已验收 ThemeProvider，以下三处改动只在独立副本中验证。沿用 Tailwind CSS 4.3.5 和现有共享 UI 包，不需要安装依赖，也无需重新初始化 shadcn。按顺序完成三步，保存第 3 步后再看页面。
+**进度**　2026-12-21，本课已完成。原项目已验收 ThemeProvider 和健康页状态色。沿用 Tailwind CSS 4.3.5 和现有共享 UI 包，不需要安装依赖，也无需重新初始化 shadcn。
 
 ## 先读懂一对颜色
 
@@ -121,6 +121,29 @@ import { cn } from "@huiyinli/ui/lib/utils"; // 合并标签的公共样式和�
 
 两个分支都写出[完整的 Tailwind 类名](https://tailwindcss.com/docs/detecting-classes-in-source-files#dynamic-class-names)。构建工具要从源码中识别完整的类名，避免用字符串插值拼出 `bg-status-` 后面的部分。
 
+### 可以直接写 bg-status-success 吗？
+
+可以。始终显示「在线」时，直接写 `className="bg-status-success text-status-success-foreground"` 就能适配浅色和深色。前一个类设置背景，后一个类设置文字，明暗由 CSS 的 `light-dark()` 决定。
+
+健康页还有「刷新失败」状态。三元表达式按 `error` 选择一对颜色，[cn](https://github.com/shadcn-ui/cn) 把选出的颜色和公共的间距、圆角、字号合成一个字符串。这里没有冲突的类，下面的模板字符串能得到同样的结果。两种写法任选一种。
+
+```tsx
+// 在 HealthPage 最后一次 return 前选好颜色
+const colors = error
+  ? "bg-status-error text-status-error-foreground"
+  : "bg-status-success text-status-success-foreground";
+```
+
+在已有的 JSX 里只替换标签。公共样式保留一份，文件中没有其他 `cn` 调用时可以移除对应的导入。
+
+```tsx
+<span className={`inline-block rounded-md px-2 py-1 text-sm font-medium ${colors}`}>
+  {error ? "刷新失败，当前为上次数据" : "在线"}
+</span>
+```
+
+当共享组件还要接收调用方传入的类名时，`cn` 也能处理常见的 Tailwind 冲突。例如本项目中 `cn("px-2", "px-4")` 返回 `"px-4"`。
+
 **读懂这里的 error。** 如果首次请求失败且没有数据，组件已经在 `if (error && !data)` 分支返回「重新连接」。能走到这段 JSX 就说明已有健康检查数据。因此，错误分支的文字才是「刷新失败，当前为上次数据」。
 
 ## 4. 验收与排查
@@ -151,8 +174,10 @@ import { cn } from "@huiyinli/ui/lib/utils"; // 合并标签的公共样式和�
 - 标签总是同一种明暗，检查根元素的 `color-scheme` 是否随切换变化，标签自身是否覆盖了它。
 - 浏览器可能显示 `rgb(220, 252, 231)`，它与 `#dcfce7` 表示同一颜色。观察最终的背景和文字属性，变量本身可能仍显示函数表达式。
 
-## 5. 副本验证记录
+## 5. 验证记录
 
 2026-12-21，在与原项目相同依赖版本的副本中增加上述三处练习内容。UI 类型检查、Shell 构建和 lint 通过。Chrome 159 开发模式和生产预览中模拟成功与 502 响应，核对了四组前景色和背景色、手选与跟随系统、刷新恢复、失败重试、首次失败及 320px 和 375px 宽度。移除 `.dark` 并保持 `color-scheme: dark` 时，页面背景变浅，标签仍为深色。保留 `.dark` 并单独改成 `color-scheme: light` 时结果相反。
 
-生产预览中临时移除 `@supports` 样式块，验证了中性色回退。未在旧浏览器中实测。原项目尚未加入状态色，完成后按第 4 节复验。
+生产预览中临时移除 `@supports` 样式块，验证了中性色回退。未在旧浏览器中实测。
+
+2026-12-21，原项目 UI 类型检查、Shell 构建、lint 与格式检查通过。Chrome 开发与生产预览使用模拟的成功和 502 响应，验证四组明暗颜色、首次失败、重试、窄屏及刷新恢复。通过共享包导出的 `cn` 与模板字符串分别合并健康页的类名，两个分支的输出逐字一致。
