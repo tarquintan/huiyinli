@@ -24,6 +24,7 @@
 | [03-05 Tailwind v4 和 shadcn/ui](03-05-Tailwind与shadcn.md) | 工作区配置、样式扫描和按钮           | 03-共享按钮               |
 | [03-06 Jotai 主题切换](03-06-Jotai主题切换.md)              | 偏好持久化、系统监听与首屏配色       | 03-Jotai主题、03-首屏主题 |
 | [03-07 Jotai 派生 Atom](03-07-Jotai派生Atom与媒体查询.md)   | 实际配色、公共媒体查询与按需订阅     | 03-派生主题               |
+| [03-08 语义化颜色](03-08-语义化颜色与light-dark.md)         | light-dark() 与 Tailwind 状态色      | 03-语义化颜色             |
 | [04 业务接口与Redis](04-业务接口与Redis.md)                 | 接口、六张业务表、Redis 与热榜       | 04                        |
 | [05 RabbitMQ事件](05-RabbitMQ事件.md)                       | 从点赞到通知落库                     | 05                        |
 | [06 SSE通知](06-SSE通知.md)                                 | 实时推送、未读数与离线补齐           | 06                        |

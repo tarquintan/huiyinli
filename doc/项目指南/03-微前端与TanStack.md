@@ -301,7 +301,7 @@ apps/shell/src/
 - 组件按业务和子功能归档，应用框架放 core/shell，shadcn/ui 基础控件放 packages/ui，应用层组合控件按能力放 core，跨业务展示放 shared，上下文组合放 providers。
 - 自定义 Hook 统一放 hooks/，文件名用 use- 开头的 kebab-case，例如 use-health.ts 导出 useHealth。通用 Hook 直接放根层，复杂业务再按功能细分。
 - 原 api/ 与 queries/ 的请求和查询配置合并到 request/。每个模块的 records.ts 放接口函数，query-keys.ts 放缓存键，index.ts 组织查询选项和导出。useHealth 从 queries/health.ts 分离到 hooks/use-health.ts。
-- [Jotai 主题练习](03-06-Jotai主题切换.md)中，atoms/theme.ts 保存用户选择的 light、dark 或 system，hooks/use-theme.ts 暴露读取和切换接口，components/providers/theme-provider.tsx 负责同步系统主题与根元素的 dark 类。顶栏的 components/core/actions/theme-switcher.tsx 复用共享 Button。
+- [主题偏好](03-06-Jotai主题切换.md)可选 light、dark 或 system。当前[派生主题](03-07-Jotai派生Atom与媒体查询.md)由 atoms/theme.ts 按需读取 atoms/media-query.ts。顶栏用 useTheme 读写偏好，ThemeProvider 用 useResolvedTheme 获取 light 或 dark，统一更新 html.dark 与 color-scheme。
 - 第一批只迁移现有功能，保留 6 个 URL 和原查询键。后续增加动态详情等路由时继续使用目录式路由。
 
 #### 独立 UI 工作区（先验证跨包引用，再接入 shadcn）
@@ -321,14 +321,16 @@ packages/ui/
     │   └── input.tsx
     ├── lib/
     │   └── utils.ts
-    └── styles/
-        └── globals.css
+    ├── styles/
+    │   └── globals.css
+    └── theme/
+        └── status.css        # 计划新增，共享状态色
 ```
 
 - 共享基础组件和通用扩展放在同一目录。扩展按「基础组件名-特定功能」命名，例如 `button.tsx` 对应 `Button`，`button-async.tsx` 对应 `ButtonAsync`，属性类型为 `ButtonAsyncProps`。
 - UI 包只依赖通用展示能力，不引用应用的路由、登录会话、请求或业务状态。Shell、Feed、Message 通过工作区包名使用组件。应用中不再维护另一套 shared/ui。
 - 业务组合留在应用中。例如 UI 包提供 Button、Input，Shell 的 auth 模块组合登录表单并处理提交。Shell 的 shared 仅放应用内多处复用的业务展示。
-- styles/globals.css 维护共享的 Tailwind 入口与主题变量。Shell 管理 Jotai 偏好、跟随系统和主题切换。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
+- styles/globals.css 维护共享的 Tailwind 入口与主题映射。[语义化颜色练习](03-08-语义化颜色与light-dark.md)计划把共享状态色放在 theme/status.css，由这个入口导入。Shell 管理 Jotai 偏好与当前外观。独立运行的应用也需要加载样式，并验证各自的 Tailwind 类被扫描。
 - apps/shell 和 packages/ui 已各自配置 components.json。Shell 的 aliases.components 指向 @/components/blocks，接收 CLI 生成的应用组件。两份配置保持 style、iconLibrary 和 baseColor 一致。两者的 tailwind.css 分别指向 ../../packages/ui/src/styles/globals.css 和 src/styles/globals.css。aliases.ui 指向 @huiyinli/ui/components，aliases.utils 指向 @huiyinli/ui/lib/utils，并通过包 exports 暴露对应路径及样式入口。
 - ButtonAsync 复用 Button。Shell 通过 status 传入 idle、pending、success 或 error，负责发起请求、重试和重置。UI 组件只处理展示与禁用。
 

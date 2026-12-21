@@ -1,0 +1,44 @@
+---
+title: 回音里 · 03-08　「在线」标签如何换色
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 34
+    rankSpacing: 52
+    padding: 14
+    diagramPadding: 26
+    wrappingWidth: 275
+    subGraphTitleMargin:
+      top: 8
+      bottom: 12
+---
+flowchart TB
+    subgraph MODE["Shell · 确定页面外观"]
+        T("ThemeProvider<br/>实际配色 light 或 dark") --> D("html 的 dark 类<br/>控制已有的 shadcn 样式")
+        T --> C("color-scheme<br/>传给后代元素")
+    end
+    subgraph STATUS["健康页 · 选择状态色"]
+        H("请求成功，显示「在线」<br/>bg-status-success") -->|"@theme inline"| V("背景色变量<br/>var(--status-success)")
+    end
+    C -->|"选取第一个或第二个值"| F("light-dark(#dcfce7, #052e16)")
+    V -->|"提供一对颜色"| F
+    F -->|"light"| L("在线<br/>底色 #dcfce7")
+    F -->|"dark"| N("在线<br/>底色 #052e16")
+    classDef mode fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef status fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    classDef result fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    class T,C mode
+    class H,V status
+    class F result
+    style D fill:#F4F6F9,stroke:#B2C4D6,color:#425777
+    style L fill:#dcfce7,stroke:#95D5AA,color:#166534,stroke-width:1.5px
+    style N fill:#052e16,stroke:#052e16,color:#86efac,stroke-width:1.5px
+    style MODE fill:#F5F8FE,stroke:#D5E1F5,color:#214F95
+    style STATUS fill:#F1FAF7,stroke:#CEEAE3,color:#12665A

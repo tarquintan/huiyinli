@@ -14,7 +14,7 @@ apps/shell/src/
         └── theme-provider.tsx         # 修改，将实际配色同步到 html
 ```
 
-**进度**　2026-12-21，阶段 1 工程，进行中。上面是整课的练习计划。原项目已完成第 2～4 节的媒体查询、派生主题和两个 Hook。接下来只修改第 5 节的 `components/providers/theme-provider.tsx`。Shell 已安装 Jotai 3.1.0，沿用现有依赖和 `@/` 别名。下图展示第 5 节接入后的目标结构。
+**进度**　2026-12-21，原项目已完成第 2～6 节的功能验收。下图是当前实现。ThemeProvider 文件末尾换行仍待补齐，见 [ISSUE-002](10-开发问题记录.md)。下一课学习[语义化颜色与 light-dark()](03-08-语义化颜色与light-dark.md)。
 
 ## 1. 先预测一次切换
 
@@ -171,17 +171,20 @@ import { type PropsWithChildren, useLayoutEffect } from "react";
 import { useResolvedTheme } from "@/hooks/use-theme"; // 引入主题 Hook
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const resolvedTheme = useResolvedTheme(); // 读取实际配色，只有 light 或 dark
+  const resolvedTheme = useResolvedTheme();
+  // 获取当前实际生效的主题，只有 light 或 dark
 
   useLayoutEffect(() => {
-    const root = document.documentElement; // 获取页面最外层的 html 元素
+    const root = document.documentElement;
+    // 获取页面最外层的 html 元素
 
     root.classList.toggle("dark", resolvedTheme === "dark");
     // true 添加 dark 类，false 移除 dark 类
 
     root.style.colorScheme = resolvedTheme;
     // 同步浏览器原生表单、滚动条等控件的配色
-  }, [resolvedTheme]); // 首次挂载或实际配色变化时立即应用
+  }, [resolvedTheme]);
+  // 首次挂载或实际配色变化时立即应用
 
   return children; // 渲染内部的所有子组件
 }
@@ -241,4 +244,4 @@ bun run fmt:check
 - 2026-12-21，原项目第 2 节已完成。Shell 类型检查及构建、根目录 lint 和 `media-query.ts` 单文件格式检查通过。Chrome 直接加载该文件，在同一 Store 订阅两次同一查询，活动监听数依次为 0 → 1 → 1 → 1 → 0。取消全部订阅后将系统从浅色改成深色，重新订阅立即读到 true，最后清理回 0。减少动画查询独立更新，无 window 时返回 false。
 - 2026-12-21，原项目第 3 节已完成。Shell 构建与 lint 通过，开发和生产预览通过刷新恢复、跨标签页和无效偏好检查。独立 Store 订阅原项目的 `resolvedThemeAtom` 时，固定浅色有 0 个系统监听，切回跟随系统后有 1 个并立即读到最新深色。系统切回浅色时存储仍为 `"system"`。
 - 2026-12-21，原项目第 4 节已完成。独立 React 页面直接加载项目中的两个 Hook 和顶栏，验证了第 4 节表中的三组结果、无效值回退及卸载清理。Shell 开发模式与生产预览通过切换、刷新恢复、跨标签页和窄屏检查。构建、lint 与 86 个文件的格式检查通过，见 [ISSUE-002](10-开发问题记录.md)。
-- 2026-12-21，第 5 节只在副本验证。本次只替换 `theme-provider.tsx`。系统深色时从跟随系统切到固定深色，监听数从 1 降到 0，根元素没有重复调用 `classList.toggle`。把系统改成浅色再切回跟随系统，监听数恢复为 1，根元素移除深色类。开发与生产预览回归及七组延迟加载检查通过。[原项目进度](08-V1开发与验收.md)仍待接入第 5 节。
+- 2026-12-21，原项目第 5～6 节功能验收通过。系统深色时从跟随系统切到固定深色，监听数从 1 降到 0，根元素没有重复调用 `classList.toggle`。把系统改成浅色再切回跟随系统，监听数恢复为 1，根元素移除深色类。开发和生产预览中刷新恢复、同源标签页同步、账号路由、异常值、窄屏检查通过。生产预览七组延迟加载输入在 React 接管前后配色一致。构建和 lint 通过，格式另见 [ISSUE-002](10-开发问题记录.md)。
