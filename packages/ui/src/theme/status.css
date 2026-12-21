@@ -1,0 +1,25 @@
+:root {
+  /* 不支持 light-dark() 时复用中性色，用文字区分状态 */
+  --status-success: var(--muted);
+  --status-success-foreground: var(--foreground);
+
+  --status-error: var(--muted);
+  --status-error-foreground: var(--foreground);
+}
+
+/* 检查当前浏览器是否支持 light-dark() */
+@supports (color: light-dark(white, black)) {
+  :root {
+    /* 成功状态背景色 */
+    --status-success: light-dark(#dcfce7, #052e16);
+
+    /* 成功状态文字颜色 */
+    --status-success-foreground: light-dark(#166534, #86efac);
+
+    /* 错误状态背景色 */
+    --status-error: light-dark(#fee2e2, #450a0a);
+
+    /* 错误状态文字颜色 */
+    --status-error-foreground: light-dark(#991b1b, #fca5a5);
+  }
+}
