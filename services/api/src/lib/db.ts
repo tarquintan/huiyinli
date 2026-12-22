@@ -1,7 +1,9 @@
+import { drizzle } from "drizzle-orm/bun-sql"; // 让 Drizzle 使用 Bun 原生驱动
+
 const password = process.env.POSTGRES_PASSWORD; // 来自开发脚本加载的 infra/.env
 
 // 在模块里创建一次客户端，让多个请求复用连接池
-const db = password
+const sql = password
   ? new Bun.SQL({
       adapter: "postgres", // 使用 PostgreSQL 驱动
       hostname: "127.0.0.1", // Hono 运行在 Mac 上
@@ -13,6 +15,9 @@ const db = password
     })
   : null; // 缺少密码时保留原来的健康检查
 
+// 创建 Drizzle ORM 实例，复用现有的数据库连接池
+const db = sql ? drizzle({ client: sql }) : null;
+
 export async function checkDatabase(): Promise<boolean> {
   if (!db) {
     console.error("未读取到 POSTGRES_PASSWORD，请检查开发脚本和 infra/.env");
@@ -20,7 +25,7 @@ export async function checkDatabase(): Promise<boolean> {
   }
 
   try {
-    const [row] = await db<{ ok: number }[]>`SELECT 1 AS ok`; // 取第一行，列名为 ok
+    const [row] = await db.execute<{ ok: number }>("SELECT 1 AS ok"); // 通过 Drizzle 执行 SQL，取第一行
 
     return row?.ok === 1; // 检查数据库实际返回的值
   } catch (error) {
