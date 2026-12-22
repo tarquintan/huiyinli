@@ -2,6 +2,11 @@ import type { Context } from "hono";
 
 // 每个错误码对应一个 HTTP 状态码和一条可以公开的提示
 const errors = {
+  INVALID_JSON: { status: 400, message: "请求体不是有效的 JSON" },
+  INVALID_REGISTER_INPUT: { status: 400, message: "注册信息格式错误" },
+  USERNAME_TAKEN: { status: 409, message: "用户名已被使用" },
+  BODY_TOO_LARGE: { status: 413, message: "请求体过大" },
+  UNSUPPORTED_MEDIA_TYPE: { status: 415, message: "请使用 application/json" },
   INVALID_USER_ID: { status: 400, message: "用户 ID 格式错误" },
   USER_NOT_FOUND: { status: 404, message: "用户不存在" },
   ROUTE_NOT_FOUND: { status: 404, message: "接口不存在" },
@@ -11,8 +16,8 @@ const errors = {
 
 type ErrorCode = keyof typeof errors; // 只允许使用上面定义的错误码
 
-export function ok<T>(c: Context, data: T) {
-  return c.json({ success: true, data }); // 默认返回 200
+export function ok<T>(c: Context, data: T, status: 200 | 201 = 200) {
+  return c.json({ success: true, data }, status); // 默认返回 200，创建成功时传 201
 }
 
 export function fail(c: Context, code: ErrorCode) {
