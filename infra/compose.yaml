@@ -1,0 +1,25 @@
+name: huiyinli # Compose 项目名称，区分不同项目的容器和数据卷
+
+services: # 定义当前项目需要的服务
+  postgres: # PostgreSQL 服务名称
+    image: postgres:17-alpine # 使用 PostgreSQL 17 Alpine 镜像
+
+    environment: # 传入容器的环境变量
+      POSTGRES_USER: huiyinli # 初始化数据库管理员
+      POSTGRES_DB: huiyinli # 初始化数据库名称
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请先在 infra/.env 中填写数据库密码}
+
+    ports: # 端口映射
+      - "127.0.0.1:5434:5432" # 本机地址:本机端口:容器端口
+
+    volumes: # 数据持久化
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck: # 容器健康检查
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s # 每隔 5 秒检查一次
+      timeout: 3s # 单次检查超时时间
+      retries: 10 # 连续失败 10 次后标记为不健康
+
+volumes: # 声明项目使用的命名数据卷
+  postgres_data:
