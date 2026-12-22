@@ -30,6 +30,7 @@
 | [03-10 Button 与语义色](03-10-Button与语义色.md)            | 五种颜色的用途和六种按钮变体         | 03-10-语义色对照          |
 | [04 业务接口与Redis](04-业务接口与Redis.md)                 | 接口、六张业务表、Redis 与热榜       | 04                        |
 | [04-01 Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md)     | Bun.SQL、端口映射与数据库健康检查    | 04-01-Hono与PostgreSQL    |
+| [04-02 Drizzle 与 Bun.SQL](04-02-Drizzle与BunSQL.md)        | 复用连接池，保持接口和查询结果不变   | 04-02-Drizzle与BunSQL     |
 | [05 RabbitMQ事件](05-RabbitMQ事件.md)                       | 从点赞到通知落库                     | 05                        |
 | [06 SSE通知](06-SSE通知.md)                                 | 实时推送、未读数与离线补齐           | 06                        |
 | [07 WebSocket聊天](07-WebSocket聊天.md)                     | 公共聊天室、心跳与断线恢复           | 07                        |

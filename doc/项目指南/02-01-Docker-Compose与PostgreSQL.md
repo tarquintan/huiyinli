@@ -131,4 +131,4 @@ SHOW port; -- 查看数据库配置的端口，本项目为 5432
 - [x] 2026-12-22，项目文件更名为 `infra/compose.yaml` 后，`docker compose config --quiet` 静默返回 0。已核对端口映射、数据卷和健康检查配置，[ISSUE-020](10-开发问题记录.md) 已关闭。
 - [x] 2026-12-22，项目的 `docker compose ps` 显示 `huiyinli-postgres-1` 为 `healthy`，端口为 `127.0.0.1:5434->5432/tcp`。
 - [x] 2026-12-22，容器内 `psql` 通过 Unix 套接字连接成功。`SELECT 1;` 返回 1，库名和用户均为 `huiyinli`，服务端为 17.10，配置端口为 5432。
-- [ ] 下一课，由本机 Hono 经映射端口连接并查询。当前 `/api/health` 只报告接口状态，无法证明数据库连接成功。
+- [x] 2026-12-22，[本机 Hono 经映射端口连接并查询](04-01-Hono与PostgreSQL.md)已通过。`/api/health/db` 返回 200 和 `healthy`，原来的 `/api/health` 仍只报告接口状态。

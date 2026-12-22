@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，容器内查库](02-01-Docker-Compose与PostgreSQL.md) · [业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
-**本课计划**　下面三个文件由你手动修改或新建。容器和前端沿用现有配置。
+**本课改动**　下面三个文件已在项目中实现。容器和前端沿用现有配置。
 
 ```text
 services/api/
@@ -15,7 +15,7 @@ services/api/
 
 **目标**　在浏览器访问 `GET /api/health/db`，让本机 Hono 请求 Docker 中的 PostgreSQL 执行一次 `SELECT 1 AS ok`。只有实际拿到数字 1 才返回 HTTP 200。原有 `/api/health` 继续服务于 Shell。
 
-**进度**　2026-12-22，进行中。项目使用 Bun 1.3.14、Hono 5.0.3 和 PostgreSQL 17.10。示例已在临时副本中验证，项目中的新增路由待你写入和验收。
+**进度**　2026-12-22，已完成。项目使用 Bun 1.3.14、Hono 5.0.3 和 PostgreSQL 17.10。两个接口已在原项目验收，下一课学习 [Drizzle 与 Bun.SQL](04-02-Drizzle与BunSQL.md)。
 
 ## 1. 为什么连 5434
 
@@ -49,7 +49,7 @@ services/api/
 const password = process.env.POSTGRES_PASSWORD; // 来自开发脚本加载的 infra/.env
 
 // 在模块里创建一次客户端，让多个请求复用连接池
-const sql = password
+const db = password
   ? new Bun.SQL({
       adapter: "postgres", // 使用 PostgreSQL 驱动
       hostname: "127.0.0.1", // Hono 运行在 Mac 上
@@ -62,23 +62,26 @@ const sql = password
   : null; // 缺少密码时保留原来的健康检查
 
 export async function checkDatabase(): Promise<boolean> {
-  if (!sql) {
+  if (!db) {
     console.error("未读取到 POSTGRES_PASSWORD，请检查开发脚本和 infra/.env");
     return false;
   }
 
   try {
-    const [row] = await sql<{ ok: number }[]>`SELECT 1 AS ok`; // 取第一行，列名为 ok
+    const [row] = await db<{ ok: number }[]>`SELECT 1 AS ok`; // 取第一行，列名为 ok
+
     return row?.ok === 1; // 检查数据库实际返回的值
   } catch (error) {
     const code = error instanceof Error && "code" in error ? error.code : "UNKNOWN";
+
     console.error("数据库检查失败", code); // 仅在后端记录错误码
+
     return false;
   }
 }
 ```
 
-重点看 `await sql` 这一行。反引号里的内容交给 SQL 客户端执行。[PostgreSQL 的 AS](https://www.postgresql.org/docs/17/queries-select-lists.html) 把结果列命名为 `ok`，返回的一行可以看作 `{ ok: 1 }`。`<{ ok: number }[]>` 告诉 TypeScript 每一行的形状，`[row]` 取出第一行，`row?.ok === 1` 才真正校验结果。
+重点看 `await db` 这一行。`db` 是数据库客户端的变量名，反引号中的内容是它要执行的 SQL。[PostgreSQL 的 AS](https://www.postgresql.org/docs/17/queries-select-lists.html) 把结果列命名为 `ok`，返回的一行可以看作 `{ ok: 1 }`。`<{ ok: number }[]>` 告诉 TypeScript 每一行的形状，`[row]` 取出第一行，`row?.ok === 1` 才真正校验结果。
 
 `new Bun.SQL(...)` 准备好客户端。第一次执行查询时才建立连接，以后可以从连接池复用连接。每次访问数据库检查路由都会执行 SQL。这里的 3 秒只限制新建连接的等待时间。不要在每次请求结束时关闭整个连接池。
 
@@ -95,11 +98,15 @@ import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
 在 `export default app;` 上方添加路由。
 
 ```ts
+// 新增数据库健康检查接口
 app.get("/api/health/db", async (c) => {
   const ready = await checkDatabase(); // 等 PostgreSQL 返回查询结果
 
   return c.json(
-    { success: ready, status: ready ? "healthy" : "unavailable" },
+    {
+      success: ready,
+      status: ready ? "healthy" : "unavailable",
+    },
     ready ? 200 : 503, // 200 表示查询成功，503 表示数据库暂不可用
   );
 });
@@ -135,5 +142,5 @@ bun run dev
 
 - 2026-12-22，原项目的 `/api/health` 通过 Hono CLI 返回 200，新增路径在动手前返回 404。Docker 项目容器健康。
 - 2026-12-22，临时目录用占位值验证了开发脚本读取相对路径。示例副本通过 Hono CLI 在 Bun 下连接本项目数据库并返回 200。缺少密码和模拟端口不可达时新接口均返回 503，原接口均返回 200。示例通过类型、lint 和格式检查。以上只验证示例。
-- [ ] 原项目重启后，`GET /api/health` 保持原响应。
-- [ ] 原项目的 `GET /api/health/db` 返回 200 且 `success` 为 `true`，再进入下一步的数据库开发。
+- [x] 2026-12-22，原项目将数据库客户端命名为 `db`。改名前后在本机 3000 端口实测两个接口均返回 200，`GET /api/health` 的名称、状态和时间戳字段保持不变。
+- [x] 2026-12-22，原项目的 `GET /api/health/db` 返回 `{"success":true,"status":"healthy"}`。另用 Hono CLI 在独立进程中模拟缺少密码，数据库接口返回 503，原接口保持 200。

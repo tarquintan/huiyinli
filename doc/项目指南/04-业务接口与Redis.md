@@ -2,7 +2,7 @@
 
 ## 先验证数据库连接
 
-完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。练习中保留 Shell 使用的 `GET /api/health`，另用 `GET /api/health/db` 验证数据库。下面的业务接口和 Drizzle 数据访问属于后续开发目标。
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。项目已保留 Shell 使用的 `GET /api/health`，另用 `GET /api/health/db` 验证数据库。下一步学习[让 Drizzle 复用现有的 db 客户端](04-02-Drizzle与BunSQL.md)，随后再定义业务表。
 
 ## 服务边界
 

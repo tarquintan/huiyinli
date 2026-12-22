@@ -1,0 +1,35 @@
+---
+title: 回音里 · 04-02　两种查询写法，共用同一个客户端
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 44
+    rankSpacing: 52
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+flowchart TB
+    A("GET /api/health/db<br/>checkDatabase()")
+    D("db · Bun.SQL<br/>管理连接池，发送 SQL")
+    O("orm · Drizzle ORM<br/>orm.execute(...)")
+    P("PostgreSQL · Docker 容器<br/>执行 SELECT 1 AS ok")
+    A -->|"当前 · 直接查询"| D
+    A -.->|"下一步 · 加入 ORM"| O
+    O -.->|"复用 client: db"| D
+    D -->|"127.0.0.1:5434 → 5432"| P
+    classDef entry fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef client fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef orm fill:#FFF3D6,stroke:#DEA948,color:#694609,stroke-width:1.5px
+    classDef service fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    class A entry
+    class D client
+    class O orm
+    class P service
