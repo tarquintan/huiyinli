@@ -1,0 +1,48 @@
+---
+title: 回音里 · 04-06　按主键修改并删除本次练习记录
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 44
+    rankSpacing: 42
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+
+flowchart TB
+    A("开始事务<br/>尝试新增临时用户「小雨」")
+    B{"返回新用户 ID？"}
+    S("同名记录已存在<br/>跳过修改和删除")
+    C("UPDATE · 按本次 ID 修改<br/>更新昵称和 updated_at")
+    D{"仅返回该 ID 的一行？"}
+    E("DELETE · 按同一 ID 删除")
+    G{"仅返回该 ID 的一行？"}
+    F("提交事务<br/>输出修改前后与删除的 ID")
+    R("抛出异常，回滚事务<br/>撤销本次写入")
+    A --> B
+    B -->|"是"| C
+    B -->|"否"| S
+    C --> D
+    D -->|"是"| E
+    D -->|"否"| R
+    E --> G
+    G -->|"是"| F
+    G -->|"否"| R
+    classDef normal fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef query fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef decision fill:#FFF4D9,stroke:#D9A743,color:#65430C,stroke-width:1.5px
+    classDef result fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    classDef error fill:#FFEEEE,stroke:#DB979A,color:#923B40,stroke-width:1.5px
+    class A,S normal
+    class C,E query
+    class B,D,G decision
+    class F result
+    class R error

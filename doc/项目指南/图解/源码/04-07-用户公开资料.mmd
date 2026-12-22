@@ -1,0 +1,49 @@
+---
+title: 回音里 · 04-07　查询公开资料 · 练习目标
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 30
+    rankSpacing: 43
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+flowchart TB
+    A("GET /api/users/:id<br/>src/index.ts 挂载用户路由")
+    R("routes/users.ts<br/>读取路径中的 id")
+    V{"Zod 校验 UUID"}
+    D{"有 db 实例？"}
+    Q("按主键查询 PostgreSQL<br/>只选择四个公开字段")
+    I("400 · ID 格式错误")
+    S("503 · 缺少数据库配置")
+    X("500 · 查询失败")
+    N("404 · 用户不存在")
+    O("200 · 返回公开资料<br/>id · nickname<br/>avatarUrl · bio")
+    A --> R --> V
+    V -->|"不通过"| I
+    V -->|"通过"| D
+    D -->|"否"| S
+    D -->|"是"| Q
+    Q -->|"发生异常"| X
+    Q -->|"没有记录"| N
+    Q -->|"找到一行"| O
+    classDef normal fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef query fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef check fill:#F4F7FB,stroke:#89A6C1,color:#1E4065,stroke-width:1.5px
+    classDef success fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    classDef miss fill:#FFF5DD,stroke:#DCA850,color:#664405,stroke-width:1.5px
+    classDef error fill:#FFF0EE,stroke:#DF9C99,color:#823533,stroke-width:1.5px
+    class A,R normal
+    class Q query
+    class V,D check
+    class O success
+    class I,N miss
+    class S,X error
