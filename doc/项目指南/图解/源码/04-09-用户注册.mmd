@@ -1,0 +1,57 @@
+---
+title: 回音里 · 04-09　注册账号（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: true
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 88
+    messageMargin: 34
+    boxMargin: 12
+    width: 158
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant C as 请求方
+    participant A as Hono · 注册路由
+    participant B as Bun.password
+    participant P as PostgreSQL
+    C->>A: POST /api/auth/register
+    Note over A: 限制大小，解析 JSON<br/>校验并规范化字段
+    alt 输入有误
+        A-->>C: 400 / 413 / 415
+    else 数据库配置缺失
+        A-->>C: 503 · 暂不可用
+    else 校验通过
+        A->>B: 对原密码计算哈希
+        B-->>A: Argon2id 哈希
+        A->>P: INSERT · 提交登录名、昵称和哈希
+        Note over A,P: username 唯一约束<br/>重名时跳过插入
+        alt 成功插入一行
+            P-->>A: 返回四个公开字段
+            A-->>C: 201 · 创建成功
+        else 没有插入新行
+            P-->>A: 返回空数组
+            A-->>C: 409 · 用户名已占用
+        end
+    end
+    Note over C,A: 只创建账号，登录和会话留到下一课
