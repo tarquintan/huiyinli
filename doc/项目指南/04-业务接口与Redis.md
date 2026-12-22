@@ -1,5 +1,9 @@
 # 04 回音里｜业务接口、数据库和 Redis
 
+## 先验证数据库连接
+
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。练习中保留 Shell 使用的 `GET /api/health`，另用 `GET /api/health/db` 验证数据库。下面的业务接口和 Drizzle 数据访问属于后续开发目标。
+
 ## 服务边界
 
 网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。

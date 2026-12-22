@@ -1,0 +1,57 @@
+---
+title: 回音里 · 04-01　Hono 如何确认数据库可用（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: true
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 110
+    messageMargin: 34
+    boxMargin: 12
+    width: 176
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as 浏览器
+    participant H as Hono · 3000
+    participant S as db.ts · Bun.SQL
+    participant P as PostgreSQL · 5432
+    Note over H,S: Mac 上同一个 Bun 进程
+    B->>H: GET /api/health
+    H-->>B: 200 · healthy
+    B->>H: GET /api/health/db
+    H->>S: checkDatabase()
+    alt 没有读取到密码
+        S-->>H: false · 跳过连接
+        H-->>B: 503 · unavailable
+    else 已配置密码
+        Note over S,P: Docker 端口映射<br/>127.0.0.1:5434 → 5432
+        S->>P: SELECT 1 AS ok
+        alt 查询返回 1
+            P-->>S: 第一行 { ok: 1 }
+            S-->>H: true
+            H-->>B: 200 · healthy
+        else 连接或查询失败
+            S-->>H: false · 后端记录错误码
+            H-->>B: 503 · unavailable
+        end
+    end

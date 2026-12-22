@@ -1,0 +1,45 @@
+---
+title: 回音里 · 02-01　同一个数据库，两条连接路径
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 42
+    rankSpacing: 54
+    padding: 14
+    diagramPadding: 24
+    wrappingWidth: 340
+    subGraphTitleMargin:
+      top: 8
+      bottom: 10
+---
+flowchart TB
+    subgraph MAC["本机 · macOS"]
+        A("本课 · 在终端执行<br/>docker compose exec")
+        C("下一课 · 本机 Hono<br/>127.0.0.1:5434")
+    end
+    subgraph DOCKER["Docker · postgres 容器"]
+        Q("psql 17 · 命令行客户端")
+        D("TCP 端口 · 5432")
+        P("PostgreSQL 17 · 数据库服务")
+        Q -->|"Unix 套接字"| P
+        D -.->|"TCP 连接"| P
+    end
+    A -->|"在容器内运行 psql"| Q
+    C -.->|"Docker 端口映射"| D
+    V("Docker 命名卷 · huiyinli_postgres_data<br/>挂载到 /var/lib/postgresql/data")
+    P <-->|"读写数据库文件"| V
+    classDef host fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef service fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef volume fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    class A,C,D,Q host
+    class P service
+    class V volume
+    style MAC fill:#F5F8FE,stroke:#D5E1F5,color:#214F95
+    style DOCKER fill:#F1FAF7,stroke:#CEEAE3,color:#12665A

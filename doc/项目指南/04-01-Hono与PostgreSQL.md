@@ -1,0 +1,139 @@
+# 04-01 回音里｜Hono 连接 Docker 中的 PostgreSQL
+
+[项目目录](README.md) · [上一课，容器内查库](02-01-Docker-Compose与PostgreSQL.md) · [业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
+
+**本课计划**　下面三个文件由你手动修改或新建。容器和前端沿用现有配置。
+
+```text
+services/api/
+├── package.json         # 修改，开发时从 infra/.env 读取密码
+└── src/
+    ├── lib/
+    │   └── db.ts        # 新增，复用 Bun.SQL 客户端并检查数据库
+    └── index.ts         # 修改，注册 GET /api/health/db
+```
+
+**目标**　在浏览器访问 `GET /api/health/db`，让本机 Hono 请求 Docker 中的 PostgreSQL 执行一次 `SELECT 1 AS ok`。只有实际拿到数字 1 才返回 HTTP 200。原有 `/api/health` 继续服务于 Shell。
+
+**进度**　2026-12-22，进行中。项目使用 Bun 1.3.14、Hono 5.0.3 和 PostgreSQL 17.10。示例已在临时副本中验证，项目中的新增路由待你写入和验收。
+
+## 1. 为什么连 5434
+
+上次用 `docker compose exec` 让客户端和数据库在同一容器里通过 Unix 套接字通信。这次客户端换成了 Mac 上的 [Bun.SQL](https://bun.com/docs/runtime/sql)。浏览器把 HTTP 请求发到 Hono 的 3000 端口，Bun 把 SQL 发到 `127.0.0.1:5434`，Docker 再把连接转给容器内的 5432。这里的 5434 来自 [Compose 端口映射](https://docs.docker.com/compose/how-tos/networking/)。只有当后端也加入同一个 Compose 网络时，才直接用 `postgres:5432`。
+
+![本课目标，普通健康检查直接返回，数据库检查根据是否读到密码和查询结果返回 200 或 503](图解/04-01-Hono与PostgreSQL.png)
+
+[时序图源码](图解/源码/04-01-Hono与PostgreSQL.mmd)
+
+## 2. 让开发脚本读到密码
+
+打开 [services/api/package.json](../../services/api/package.json)。只替换现有的 `scripts.dev` 一项，保留其余字段。以下是项目脚本片段，合并到已有文件中。
+
+```json
+{
+  "scripts": {
+    "dev": "bun --env-file=../../infra/.env run --hot src/index.ts"
+  }
+}
+```
+
+- `--env-file=../../infra/.env` 让 Bun 从 `services/api/` 出发，向上两级找到现有的 `infra/.env`。Compose 读到的变量不会自动传给另一个 Mac 进程。这里显式加载这份文件，省去再复制一份密码。参见 [Bun 环境变量](https://bun.com/docs/runtime/environment-variables)。
+- `run --hot src/index.ts` 保留原入口和[热重载](https://bun.com/docs/runtime/watch-mode)。开发脚本和环境变量改动后，停止原来的 API 进程再启动，确保加载新值。
+- 本机 `infra/.env` 目前只有 `POSTGRES_PASSWORD`。密码只保留在这个已被 Git 忽略的文件里。不要写进源码、前端或截图。此处复用上节课的本地练习账号。后续增加更多服务时，为每个服务单独提供所需配置。
+
+## 3. 手动新建 services/api/src/lib/db.ts
+
+创建 `lib/` 和 `db.ts`，写入以下完整内容。项目已经有 Bun 类型声明，直接使用全局 [Bun.SQL](https://bun.com/reference/bun/SQL)，无需安装驱动或创建业务表。主机、端口、库名和用户名对应这台 Mac 的练习环境。
+
+```ts
+const password = process.env.POSTGRES_PASSWORD; // 来自开发脚本加载的 infra/.env
+
+// 在模块里创建一次客户端，让多个请求复用连接池
+const sql = password
+  ? new Bun.SQL({
+      adapter: "postgres", // 使用 PostgreSQL 驱动
+      hostname: "127.0.0.1", // Hono 运行在 Mac 上
+      port: 5434, // Docker 发布到 Mac 的端口
+      database: "huiyinli", // 对应 POSTGRES_DB
+      username: "huiyinli", // 对应 POSTGRES_USER
+      password, // 单独传入密码，无需拼接连接字符串
+      connectionTimeout: 3, // 建立连接最多等 3 秒
+    })
+  : null; // 缺少密码时保留原来的健康检查
+
+export async function checkDatabase(): Promise<boolean> {
+  if (!sql) {
+    console.error("未读取到 POSTGRES_PASSWORD，请检查开发脚本和 infra/.env");
+    return false;
+  }
+
+  try {
+    const [row] = await sql<{ ok: number }[]>`SELECT 1 AS ok`; // 取第一行，列名为 ok
+    return row?.ok === 1; // 检查数据库实际返回的值
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? error.code : "UNKNOWN";
+    console.error("数据库检查失败", code); // 仅在后端记录错误码
+    return false;
+  }
+}
+```
+
+重点看 `await sql` 这一行。反引号里的内容交给 SQL 客户端执行。[PostgreSQL 的 AS](https://www.postgresql.org/docs/17/queries-select-lists.html) 把结果列命名为 `ok`，返回的一行可以看作 `{ ok: 1 }`。`<{ ok: number }[]>` 告诉 TypeScript 每一行的形状，`[row]` 取出第一行，`row?.ok === 1` 才真正校验结果。
+
+`new Bun.SQL(...)` 准备好客户端。第一次执行查询时才建立连接，以后可以从连接池复用连接。每次访问数据库检查路由都会执行 SQL。这里的 3 秒只限制新建连接的等待时间。不要在每次请求结束时关闭整个连接池。
+
+## 4. 修改 services/api/src/index.ts
+
+保留 [现有入口](../../services/api/src/index.ts) 的 `/`、`/api/health` 和默认导出。只加两处。
+
+在现有 `import { Hono } from "hono";` 后面添加导入。
+
+```ts
+import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
+```
+
+在 `export default app;` 上方添加路由。
+
+```ts
+app.get("/api/health/db", async (c) => {
+  const ready = await checkDatabase(); // 等 PostgreSQL 返回查询结果
+
+  return c.json(
+    { success: ready, status: ready ? "healthy" : "unavailable" },
+    ready ? 200 : 503, // 200 表示查询成功，503 表示数据库暂不可用
+  );
+});
+```
+
+[Hono 的 c.json()](https://hono.dev/docs/api/context#json) 负责返回 JSON 和 HTTP 状态码。浏览器只拿到检查结果。原接口继续返回名字、状态和时间戳，Shell 原有的请求逻辑可以保持不变。
+
+## 5. 重新启动 API，验证两个地址
+
+如果上节课后暂停了数据库，先在 `infra/` 目录执行 [docker compose up --wait](https://docs.docker.com/reference/cli/docker/compose/up/)。容器已经健康时跳过。
+
+回到 **`services/api/`** 目录。如果原来的 API 还在运行，先按 `Ctrl+C` 结束那个进程，再执行 [Hono 的 Bun 启动命令](https://hono.dev/docs/getting-started/bun)。
+
+```bash
+bun run dev
+```
+
+在浏览器依次打开两项，用开发者工具的网络面板确认状态码。
+
+| 地址                                              | 成功时看到什么                                  | 验证了什么                        |
+| ------------------------------------------------- | ----------------------------------------------- | --------------------------------- |
+| [原接口](http://127.0.0.1:3000/api/health)        | HTTP 200，仍有 `name`、`status` 和 `timestamp`  | Hono 能响应，原页面仍有需要的数据 |
+| [数据库接口](http://127.0.0.1:3000/api/health/db) | HTTP 200，`{"success":true,"status":"healthy"}` | 已经执行 SQL 并拿到 1             |
+
+**如何判断问题出在哪一步？**
+
+- 两个地址都无法打开，先检查 API 终端是否正常启动、访问的端口是否为 3000。
+- 旧接口返回 200，新接口返回 404，检查路径和运行中的入口是否已注册新路由。
+- 新接口返回 503 和 `{"success":false,"status":"unavailable"}`，说明 Hono 已经接到请求。按终端提示检查开发脚本、密码是否为空，再到 `infra/` 执行 [docker compose ps](https://docs.docker.com/reference/cli/docker/compose/ps/) 核对 `healthy` 和 `127.0.0.1:5434->5432/tcp`。数据库首次初始化后，单改 `.env` 不会同步重置库内密码。保留原数据卷。
+- 如果单独使用 Hono CLI 复查，CLI 不会执行 `scripts.dev`。需要给应用选择 Bun 运行时并单独提供环境变量，详见 [ISSUE-021](10-开发问题记录.md)。本课用浏览器验收即可。
+
+## 6. 验收记录
+
+- 2026-12-22，原项目的 `/api/health` 通过 Hono CLI 返回 200，新增路径在动手前返回 404。Docker 项目容器健康。
+- 2026-12-22，临时目录用占位值验证了开发脚本读取相对路径。示例副本通过 Hono CLI 在 Bun 下连接本项目数据库并返回 200。缺少密码和模拟端口不可达时新接口均返回 503，原接口均返回 200。示例通过类型、lint 和格式检查。以上只验证示例。
+- [ ] 原项目重启后，`GET /api/health` 保持原响应。
+- [ ] 原项目的 `GET /api/health/db` 返回 200 且 `success` 为 `true`，再进入下一步的数据库开发。
