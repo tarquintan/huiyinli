@@ -4,11 +4,12 @@
     "dev": "bun --env-file=../../infra/.env run --hot src/index.ts"
   },
   "dependencies": {
-    "drizzle-orm": "^1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "hono": "^5.0.0"
   },
   "devDependencies": {
     "@hono/cli": "^1.0.0",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "drizzle-kit": "^1.0.0-rc.6"
   }
 }
