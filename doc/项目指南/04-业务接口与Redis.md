@@ -12,6 +12,8 @@
 
 [登录与会话](04-10-登录与会话.md)已接入并验收。`POST /api/auth/login` 验证密码后写入 HttpOnly Cookie，`GET /api/users/me` 读取当前用户，`POST /api/auth/logout` 撤销当前客户端的会话。现阶段用单个 Hono 进程内的 [Map](../../services/api/src/lib/session.ts) 保存会话，固定有效期一小时，进程重启后需重新登录。后续再迁到 Redis。下方的服务拆分和缓存均为目标设计。
 
+下一步按[用 Docker Compose 启动 Redis](02-02-Docker-Compose与Redis.md)练习短期键。容器内验证通过后，再从本机 Hono 检查连接。当前接口仍使用内存会话。
+
 ## 服务边界
 
 网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。

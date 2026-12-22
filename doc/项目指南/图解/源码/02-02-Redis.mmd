@@ -1,0 +1,57 @@
+---
+title: 回音里 · 02-02　用一个练习键观察 Redis 过期（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 146
+    messageMargin: 21
+    boxMargin: 12
+    width: 177
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant T as Mac 终端
+    participant C as 容器内 · redis-cli
+    participant R as 容器内 · Redis
+    T->>C: docker compose exec redis redis-cli
+    Note over C,R: 通过容器内部的 127.0.0.1:6379 连接
+    C->>R: PING
+    R-->>C: PONG
+    rect rgb(245, 252, 248)
+        Note over T,R: 写入一个练习键，有效期从 SET 成功时开始
+        C->>R: SET demo:ttl hello EX 30
+        R-->>C: OK
+        C->>R: GET demo:ttl
+        R-->>C: "hello"
+        C->>R: TTL demo:ttl
+        R-->>C: 剩余秒数
+    end
+    rect rgb(255, 249, 239)
+        Note over T,R: 从写入起超过 30 秒，中途不重新执行 SET
+        C->>R: GET demo:ttl
+        R-->>C: (nil) · 已经读不到值
+        C->>R: TTL demo:ttl
+        R-->>C: -2 · 键不存在
+    end
+    Note over T,R: 这次只验证 Redis，Hono 的登录会话仍保存在 Map 中

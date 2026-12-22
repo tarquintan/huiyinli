@@ -17,6 +17,7 @@
 | [01 项目与架构](01-项目与架构.md)                           | 项目范围、端口和服务职责               | 01                        |
 | [02 工程与工具](02-工程与工具.md)                           | 工作区、Oxc 配置与验证                 | —                         |
 | [02-01 本地数据库](02-01-Docker-Compose与PostgreSQL.md)     | Docker Compose、端口、数据卷和 psql    | 02-01-PostgreSQL          |
+| [02-02 本地 Redis](02-02-Docker-Compose与Redis.md)          | 启动 Redis、容器内连接与键过期实验     | 02-02-Redis               |
 | [03 微前端与TanStack](03-微前端与TanStack.md)               | 路由、表单、表格和状态管理             | —                         |
 | [03-01 Router 入门](03-01-TanStack-Router入门.md)           | 文件路由、公共导航、复用 Query 缓存    | 03-文件路由               |
 | [03-02 嵌套路由与布局](03-02-嵌套路由与布局.md)             | 两层 Outlet、默认子路由和布局状态      | 03-嵌套路由               |
