@@ -2,6 +2,7 @@ import { Hono } from "hono";
 
 import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
 import { fail } from "./lib/response"; // 统一返回业务错误
+import { authRoutes } from "./routes/auth"; // 引入认证路由模块
 import { userRoutes } from "./routes/users"; // 引入用户路由模块
 
 const app = new Hono();
@@ -42,6 +43,7 @@ app.get("/api/health/db", async (c) => {
   );
 });
 
+app.route("/api/auth", authRoutes); // 注册接口的完整路径是 /api/auth/register
 app.route("/api/users", userRoutes); // 给用户模块中的所有路由加上统一前缀
 
 app.notFound((c) => fail(c, "ROUTE_NOT_FOUND")); // 请求未匹配到任何路由
