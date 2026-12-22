@@ -16,7 +16,7 @@ const sql = password
   : null; // 缺少密码时保留原来的健康检查
 
 // 创建 Drizzle ORM 实例，复用现有的数据库连接池
-const db = sql ? drizzle({ client: sql }) : null;
+export const db = sql ? drizzle({ client: sql }) : null; // 供独立脚本和业务模块导入
 
 export async function checkDatabase(): Promise<boolean> {
   if (!db) {
