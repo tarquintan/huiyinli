@@ -33,6 +33,7 @@
 | [04-02 Drizzle 与 Bun.SQL](04-02-Drizzle与BunSQL.md)        | 复用连接池，保持接口和查询结果不变   | 04-02-Drizzle与BunSQL     |
 | [04-03 users 用户表](04-03-users用户表.md)                  | Schema、字段约束、读写类型与公开资料 | 04-03-users用户表         |
 | [04-04 Drizzle Kit 迁移](04-04-Drizzle迁移.md)              | 生成并审阅 SQL、应用迁移、验证用户表 | 04-04-Drizzle迁移         |
+| [04-05 新增与查询用户](04-05-新增与查询用户.md)             | Drizzle 插入、重复执行、查询公开资料 | 04-05-新增与查询用户      |
 | [05 RabbitMQ事件](05-RabbitMQ事件.md)                       | 从点赞到通知落库                     | 05                        |
 | [06 SSE通知](06-SSE通知.md)                                 | 实时推送、未读数与离线补齐           | 06                        |
 | [07 WebSocket聊天](07-WebSocket聊天.md)                     | 公共聊天室、心跳与断线恢复           | 07                        |

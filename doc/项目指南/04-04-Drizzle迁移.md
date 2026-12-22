@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，users 表定义](04-03-users用户表.md) · [本地 PostgreSQL](02-01-Docker-Compose与PostgreSQL.md) · [V1 进度](08-V1开发与验收.md)
 
-**本课目标**　让 PostgreSQL 的 `public` 下出现一张有八列的 `users` 表，能在迁移记录里查到这次变更。以下是计划目录，项目内的安装、改名和执行命令由你完成。
+**本课目标**　让 PostgreSQL 的 `public` 下出现一张有八列的 `users` 表，能在迁移记录里查到这次变更。下列步骤已在项目中完成。
 
 ```text
 回音里社区/
@@ -21,7 +21,7 @@
                 └── snapshot.json    # 新增，表结构快照
 ```
 
-**当前进度**　目录拼写已修复，见 [ISSUE-022](10-开发问题记录.md)。[第一份迁移 SQL](../../services/api/drizzle/20261222053930_flippant_reaper/migration.sql) 与快照均已生成，建表语句已核对。项目库尚未应用迁移。继续练习时从第 5 节开始，保留已有文件。
+**当前进度**　[第一份迁移 SQL](../../services/api/drizzle/20261222053930_flippant_reaper/migration.sql) 已在项目库应用，目录和依赖问题均已解决。无需重新安装或迁移，下一课学习[新增与查询用户](04-05-新增与查询用户.md)。
 
 ## 1. 先理解生成和执行的区别
 
@@ -113,7 +113,7 @@ CREATE TABLE "users" (
 
 ## 5. 应用迁移
 
-**本次从这里继续**　如果终端还显示 `huiyinli=#`，先单独输入 `\q` 退出 psql。在 `infra/` 的终端执行 `cd ../services/api` 回到 API 目录。
+如果终端还显示 `huiyinli=#`，先单独输入 `\q` 退出 psql。在 `infra/` 的终端执行 `cd ../services/api` 回到 API 目录。
 
 本次 [ISSUE-023](10-开发问题记录.md) 中，Kit 是 `1.0.0-rc.6`，实际 ORM 却为 `1.0.0-rc.5-ab785fc`。复查时该版本缺少所需的 PostgreSQL 驱动依赖。用 [Bun 的指定版本与精确锁定选项](https://bun.com/docs/pm/cli/add#exact) 将 ORM 固定到已验证的版本。已固定版本的项目可跳过此命令。
 
@@ -147,9 +147,9 @@ docker compose exec postgres psql -U huiyinli -d huiyinli
 SELECT count(*) AS applied FROM drizzle.__drizzle_migrations;
 ```
 
-- [ ] `\dt public.users` 显示 `public.users`。
-- [ ] `\d public.users` 显示八列，主键为 `id`，`username` 有唯一约束。
-- [ ] 全新数据库只应用本次迁移时，`applied` 为 1。它统计已应用的迁移数量。用户表此时可以没有数据。
+- [x] `\dt public.users` 显示 `public.users`。
+- [x] `\d public.users` 显示八列，主键为 `id`，`username` 有唯一约束。
+- [x] 全新数据库只应用本次迁移时，`applied` 为 1。它统计已应用的迁移数量。用户表此时可以没有数据。
 
 输入 `\q` 退出。原健康接口只查询常量 1，无法证明 `users` 已建好。迁移验收通过后，再开始插入和查询第一位练习用户。
 
@@ -164,4 +164,4 @@ SELECT count(*) AS applied FROM drizzle.__drizzle_migrations;
 | 读不到密码                                        | 确认从 `services/api/` 运行，检查 `infra/.env` 的变量名和是否非空，避免分享密码                 |
 | `relation "users" already exists`                 | 先核对数据库、已有表和迁移记录。保留现场，不要直接删表、迁移目录或数据卷                        |
 
-**2026-12-22 · 阻塞**　容器内与 Mac 映射端口的只读查询均确认项目库没有 `public.users` 和 `drizzle.__drizzle_migrations`。已在独立环境中用项目现有迁移文件验证版本修复，得到八列、主键、唯一约束和一条迁移记录。项目内待固定 ORM 版本、应用并验收。
+**2026-12-22 · 已完成**　项目已将 Drizzle ORM 固定为 `1.0.0-rc.6`。在 Docker 内核实 `public.users` 的八列和两项约束，迁移记录只有一条，名称与 `20261222053930_flippant_reaper` 一致。验收时用户表为空。[ISSUE-023](10-开发问题记录.md) 已关闭。

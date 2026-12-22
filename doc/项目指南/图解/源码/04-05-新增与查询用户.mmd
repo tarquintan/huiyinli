@@ -1,0 +1,42 @@
+---
+title: 回音里 · 04-05　两次运行，为什么只有一条记录（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 44
+    rankSpacing: 52
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+
+flowchart TB
+    A("独立脚本 · create-demo-user.ts<br/>准备登录名、昵称与密码哈希")
+    B("db.insert(users)<br/>尝试写入 demo_xiaoming")
+    C{"登录名是否已存在？"}
+    D("新增一行<br/>返回新用户的 id")
+    E("跳过写入<br/>保留原记录")
+    F("db.select(...)<br/>按唯一登录名查询")
+    G("打印公开资料<br/>id · nickname · avatarUrl · bio")
+    H("关闭脚本自己的连接池")
+    A --> B --> C
+    C -->|"否 · 第一次"| D
+    C -->|"是 · 再次运行"| E
+    D --> F
+    E --> F
+    F --> G --> H
+    classDef normal fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef query fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef decision fill:#FFF4D9,stroke:#D9A743,color:#65430C,stroke-width:1.5px
+    classDef result fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    class A,H normal
+    class B,F query
+    class C,E decision
+    class D,G result
