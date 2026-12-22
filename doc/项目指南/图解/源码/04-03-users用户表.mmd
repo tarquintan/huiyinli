@@ -1,0 +1,39 @@
+---
+title: 回音里 · 04-03　users 表的 8 个字段从哪里来（设计）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 28
+    rankSpacing: 52
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+
+flowchart TB
+    A("必填 · 后端提供<br/>username · nickname<br/>password_hash")
+    B("可选 · 个人资料<br/>avatar_url · bio")
+    C("省略时数据库生成<br/>id · created_at<br/>updated_at")
+    D("users · 一行对应一个账号<br/>id 为主键，username 唯一")
+    A --> D
+    B --> D
+    C --> D
+    D -->|"仅供后端校验"| E("登录查询<br/>按 username 查找<br/>校验 password_hash")
+    D -->|"按需选择公开字段"| F("公开资料与 Redis 缓存<br/>id · nickname<br/>avatar_url · bio")
+    classDef required fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
+    classDef optional fill:#F2F5FB,stroke:#BFCDE2,color:#284066,stroke-width:1.5px
+    classDef table fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef restricted fill:#FFF3D6,stroke:#DEA948,color:#694609,stroke-width:1.5px
+    classDef publicFields fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    class A required
+    class B,C optional
+    class D table
+    class E restricted
+    class F publicFields

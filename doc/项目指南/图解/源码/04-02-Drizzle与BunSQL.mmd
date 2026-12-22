@@ -1,5 +1,5 @@
 ---
-title: 回音里 · 04-02　两种查询写法，共用同一个客户端
+title: 回音里 · 04-02　Drizzle 复用 Bun.SQL 连接池
 config:
   theme: base
   themeVariables:
@@ -18,12 +18,11 @@ config:
 ---
 flowchart TB
     A("GET /api/health/db<br/>checkDatabase()")
-    D("db · Bun.SQL<br/>管理连接池，发送 SQL")
-    O("orm · Drizzle ORM<br/>orm.execute(...)")
+    D("sql · Bun.SQL<br/>管理连接池，发送 SQL")
+    O("db · Drizzle ORM<br/>db.execute(...)")
     P("PostgreSQL · Docker 容器<br/>执行 SELECT 1 AS ok")
-    A -->|"当前 · 直接查询"| D
-    A -.->|"下一步 · 加入 ORM"| O
-    O -.->|"复用 client: db"| D
+    A -->|"检查数据库"| O
+    O -->|"复用 client: sql"| D
     D -->|"127.0.0.1:5434 → 5432"| P
     classDef entry fill:#E3EEFF,stroke:#91B3DE,color:#1F488A,stroke-width:1.5px
     classDef client fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px

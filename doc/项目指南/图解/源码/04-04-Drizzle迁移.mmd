@@ -1,0 +1,45 @@
+---
+title: 回音里 · 04-04　从 users.ts 到数据库表（本课目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 44
+    rankSpacing: 52
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+
+flowchart TB
+    A("src/db/schema/users.ts<br/>导出的 users 表定义")
+    B("drizzle.config.ts<br/>读取路径与连接参数")
+    G("① bunx drizzle-kit generate<br/>对比表定义和上次快照")
+    S("snapshot.json<br/>保留结构，供下次比较")
+    Q("migration.sql<br/>本次要执行的 SQL")
+    R{"② 审阅建表 SQL"}
+    M("③ bunx drizzle-kit migrate<br/>仅执行待应用的迁移")
+    X("先停下核对目录、表名和字段")
+    DB("PostgreSQL · Docker<br/>public.users 与迁移记录")
+    A --> G
+    B -->|"schema · out"| G
+    G --> S
+    G --> Q
+    Q --> R
+    R -->|"符合预期"| M
+    R -->|"有意外变更"| X
+    M -->|"127.0.0.1:5434 → 5432"| DB
+    classDef src fill:#EAF2FF,stroke:#94B4DE,color:#163B65,stroke-width:1.5px
+    classDef action fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef review fill:#FFF4D9,stroke:#D9A743,color:#65430C,stroke-width:1.5px
+    classDef done fill:#DCF4EC,stroke:#87BFAF,color:#095D53,stroke-width:1.5px
+    class A,B,Q,S src
+    class G,M action
+    class R,X review
+    class DB done

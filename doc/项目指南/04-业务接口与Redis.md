@@ -2,7 +2,11 @@
 
 ## 先验证数据库连接
 
-完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。项目已保留 Shell 使用的 `GET /api/health`，另用 `GET /api/health/db` 验证数据库。下一步学习[让 Drizzle 复用现有的 db 客户端](04-02-Drizzle与BunSQL.md)，随后再定义业务表。
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。现在项目的 [Drizzle 实例](04-02-Drizzle与BunSQL.md) `db` 已复用 Bun.SQL 客户端 `sql`。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
+
+第一张业务表从 [users 用户表设计](04-03-users用户表.md) 开始。登录名唯一，社区昵称可以重复。公开资料只选择用户 ID、昵称、头像和简介。密码哈希仅用于后端校验，不能进入响应或 Redis 公开资料缓存。
+
+表定义完成后，按 [Drizzle Kit 迁移](04-04-Drizzle迁移.md) 生成并审阅 SQL，再应用到本地 PostgreSQL。在容器内确认表、约束和迁移记录后，再进行业务读写。
 
 ## 服务边界
 
