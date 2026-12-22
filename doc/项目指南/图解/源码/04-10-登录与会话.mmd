@@ -1,0 +1,81 @@
+---
+title: 回音里 · 04-10　登录、读取当前用户与退出（单进程实现）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 104
+    messageMargin: 23
+    boxMargin: 12
+    width: 145
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant C as 浏览器
+    participant H as Hono
+    participant S as 进程内的 Map
+    participant P as PostgreSQL
+    rect rgb(246, 249, 255)
+        Note over C,P: ① 登录　POST /api/auth/login
+        C->>H: 登录名和密码
+        H->>P: 按规范化的登录名查询
+        P-->>H: 用户 ID 和密码哈希，或未找到
+        Note over H: Bun.password.verify
+        alt 账号不存在或密码不匹配
+            H-->>C: 401 · 不创建会话
+        else 验证通过
+            H->>S: 撤销当前客户端的旧会话，保存新会话
+            Note over S: 固定有效期 1 小时
+            H-->>C: 200 · Set-Cookie 写入会话 ID
+        end
+    end
+    rect rgb(245, 252, 248)
+        Note over C,P: ② 查看自己　GET /api/users/me
+        C->>H: 有 Cookie 时自动携带
+        alt 没有会话 Cookie
+            H-->>C: 401 · 请先登录
+        else 收到会话 Cookie
+            H->>S: 用会话 ID 查找记录
+            alt 记录不存在或已过期
+                H-->>C: 清除 Cookie，返回 401
+            else 会话有效
+                S-->>H: 用户 ID
+                H->>P: 按用户 ID 查公开资料
+                P-->>H: 返回四个公开字段，或未找到
+                alt 账号存在
+                    H-->>C: 200 · 当前用户资料
+                else 账号已删除
+                    H->>S: 撤销当前会话
+                    H-->>C: 清除 Cookie，返回 401
+                end
+            end
+        end
+    end
+    rect rgb(255, 249, 239)
+        Note over C,P: ③ 退出　POST /api/auth/logout
+        C->>H: 携带当前 Cookie
+        H->>S: 删除这条会话记录
+        H-->>C: 200 · 让浏览器删除 Cookie
+        C->>H: 再次访问 /api/users/me
+        H-->>C: 401 · 请先登录
+    end

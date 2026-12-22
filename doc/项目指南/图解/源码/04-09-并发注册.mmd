@@ -1,0 +1,53 @@
+---
+title: 回音里 · 04-09　两个请求同时注册同一个登录名
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 155
+    messageMargin: 30
+    boxMargin: 12
+    width: 158
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant A as Hono · 请求 A
+    participant P as PostgreSQL
+    participant B as Hono · 请求 B
+    Note over A,B: 两个请求分别校验输入并计算密码哈希，登录名都转成了 xiaohong
+    A->>P: ① INSERT · xiaohong
+    Note over A,P: 假设 A 先写入，事务还没提交
+    B->>P: ② INSERT · xiaohong
+    rect rgb(255, 248, 231)
+        Note over P,B: ③ 唯一索引发现同名记录<br/>B 的插入等待 A 的事务结束
+    end
+    alt A 提交，保留这条记录
+        P-->>A: 插入一行，返回公开资料
+        Note over A: HTTP 201 · 注册成功
+        P-->>B: 仍然重名，跳过插入，返回空结果
+        Note over B: HTTP 409 · 登录名已占用
+    else A 回滚，且没有其他同名记录
+        P-->>B: 冲突消失，B 插入成功并提交
+        Note over B: HTTP 201 · 注册成功
+    end
+    Note over A,B: 两种结果都只保存一个账号，先发出 HTTP 请求不保证先写入
