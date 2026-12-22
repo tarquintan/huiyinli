@@ -1,0 +1,49 @@
+---
+title: 回音里 · 04-08　Hono 业务请求与响应（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 18px
+    lineColor: '#51657D'
+    primaryTextColor: '#1C3553'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 28
+    rankSpacing: 50
+    padding: 15
+    diagramPadding: 28
+    wrappingWidth: 350
+---
+flowchart TB
+    A("请求进入 /api/*<br/>中间件记录开始时间")
+    B{"await next()<br/>能否匹配路由？"}
+    D{"用户路由处理请求"}
+    E("app.notFound<br/>404 · 接口不存在")
+    F("ok · 返回公开资料<br/>200")
+    G("fail · 已知错误<br/>400 / 404 / 503")
+    H("app.onError<br/>500 · 内部错误")
+    I("回到中间件<br/>写入 X-Response-Time")
+    J("浏览器收到状态码、响应头和 JSON")
+    A --> B
+    B -->|"能"| D
+    B -->|"不能"| E
+    D -->|"查询成功"| F
+    D -->|"主动返回"| G
+    D -->|"抛出异常"| H
+    E --> I
+    F --> I
+    G --> I
+    H --> I
+    I --> J
+    classDef middleware fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef step fill:#EAF2FF,stroke:#94B4DE,color:#163B65,stroke-width:1.5px
+    classDef normal fill:#DDF5EF,stroke:#80C4B5,color:#095D53,stroke-width:1.5px
+    classDef known fill:#FFF4D9,stroke:#D9A743,color:#65430C,stroke-width:1.5px
+    classDef error fill:#FFEEEE,stroke:#DB979A,color:#923B40,stroke-width:1.5px
+    class A,I middleware
+    class B,D,J step
+    class F normal
+    class E,G known
+    class H error
