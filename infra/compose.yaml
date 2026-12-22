@@ -21,5 +21,21 @@ services: # 定义当前项目需要的服务
       timeout: 3s # 单次检查超时时间
       retries: 10 # 连续失败 10 次后标记为不健康
 
+  redis: # 与 postgres 同级，单独运行 Redis
+    image: redis:8-alpine # 使用 Redis 8 官方 Alpine 镜像
+
+    ports:
+      - "127.0.0.1:6379:6379" # 供后续在 Mac 上运行的 Hono 连接
+
+    volumes:
+      - redis_data:/data # 单独保存 Redis 写入磁盘的数据文件
+
+    healthcheck:
+      test: ["CMD-SHELL", 'test "$$(redis-cli PING)" = "PONG"'] # 收到 PONG 才算健康
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes: # 声明项目使用的命名数据卷
   postgres_data:
+  redis_data: # 新增 Redis 的命名卷
