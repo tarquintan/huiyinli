@@ -1,9 +1,20 @@
 import { Hono } from "hono";
 
 import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
+import { fail } from "./lib/response"; // 统一返回业务错误
 import { userRoutes } from "./routes/users"; // 引入用户路由模块
 
 const app = new Hono();
+
+// 中间件要注册在需要计时的路由前面
+app.use("/api/*", async (c, next) => {
+  const start = performance.now(); // 请求进入时记录开始时间
+
+  await next(); // 交给后续中间件或路由处理
+
+  const elapsed = performance.now() - start;
+  c.header("X-Response-Time", `${elapsed.toFixed(2)}ms`); // 把耗时写入响应头
+});
 
 app.get("/", (c) => {
   return c.text("Hello Hono!");
@@ -32,5 +43,13 @@ app.get("/api/health/db", async (c) => {
 });
 
 app.route("/api/users", userRoutes); // 给用户模块中的所有路由加上统一前缀
+
+app.notFound((c) => fail(c, "ROUTE_NOT_FOUND")); // 请求未匹配到任何路由
+
+app.onError((error, c) => {
+  const code = "code" in error ? error.code : "UNKNOWN";
+  console.error("请求处理失败", code); // 只在服务端记录错误码
+  return fail(c, "INTERNAL_ERROR"); // 不向客户端暴露原始异常
+});
 
 export default app;
