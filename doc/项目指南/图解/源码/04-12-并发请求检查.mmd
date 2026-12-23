@@ -1,0 +1,46 @@
+---
+title: 回音里 · 04-12　四次请求用了几条连接？
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 144
+    messageMargin: 19
+    boxMargin: 12
+    width: 171
+    height: 45
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as Chrome 控制台
+    participant H as Hono 健康检查
+    participant R as Redis
+    alt Array.from 在回调前已结束
+        B->>B: 生成四个 undefined
+        Note over B,R: 回调未执行，0 次 fetch，0 条新连接
+    else 把 async 回调传给 Array.from
+        B->>H: 4 个并发 GET
+        H->>R: 共用 1 条连接，发送 4 次 PING
+        R-->>H: 4 次 PONG
+        H-->>B: 4 个 HTTP 200
+        Note over B,R: 本机实测，立即再发 4 个请求，复用同一连接
+    end

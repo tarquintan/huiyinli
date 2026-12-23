@@ -5,11 +5,11 @@
 ```text
 services/api/src/
 ├── lib/
-│   └── redis.ts   # 计划新增，使用 Bun 原生客户端发送 PING
-└── index.ts       # 计划修改，注册 GET /api/health/redis
+│   └── redis.ts   # 新增，使用 Bun 原生客户端发送 PING
+└── index.ts       # 修改，注册 GET /api/health/redis
 ```
 
-**2026-12-22 · 进行中**　容器内验证已通过。本课的两个文件由你手动编辑，示例已在独立副本中验证。当前项目尚未注册这个接口。保留 [session.ts](../../services/api/src/lib/session.ts) 的内存会话，暂不改动登录、退出或前端。
+**2026-12-23 · 已完成**　原项目已接入 Redis 健康检查，三个健康接口均返回 200。[session.ts](../../services/api/src/lib/session.ts) 仍使用内存会话。
 
 ## 1. 上一课已经收到 PONG，这次还要检查什么？
 
@@ -21,7 +21,7 @@ services/api/src/
 
 ## 2. 新增 Redis 连接检查
 
-在 [services/api/src/lib/](../../services/api/src/lib/) 手动新建 `redis.ts`。本机使用 Bun 1.3.14，已验证内置 [RedisClient](https://bun.com/docs/runtime/redis) 提供 [ping()](https://bun.com/reference/bun/RedisClient/ping)。无需执行安装命令，无需修改 `package.json`、`infra/.env` 或 Compose 服务定义。
+打开 [services/api/src/lib/redis.ts](../../services/api/src/lib/redis.ts)。本机使用 Bun 1.3.14，已验证内置 [RedisClient](https://bun.com/docs/runtime/redis) 提供 [ping()](https://bun.com/reference/bun/RedisClient/ping)。无需执行安装命令，无需修改 `package.json`、`infra/.env` 或 Compose 服务定义。
 
 ```ts
 import { RedisClient } from "bun"; // Bun 内置的 Redis 客户端
@@ -162,4 +162,4 @@ Redis 健康时预期为 HTTP 200。
 
 **示例验证**　2026-12-22，独立副本通过类型、lint 和格式检查。Hono CLI 在 Bun 运行时连接项目 Redis 返回 200。另在副本中分别验证正常连接、连接被拒绝、接受 TCP 连接后无响应三种情况。每组同时请求四次，再单独复查一次，正常组均为 200，两个失败组均为 503。原有应用与数据库健康检查始终为 200。测试没有更改项目端口或停止容器。
 
-**项目验收待完成**　请在项目中保存上述两个文件后，再核对三个地址。通过后再学习 Redis 会话存储，届时会处理访问控制、连接复用、固定一小时有效期和退出撤销。
+**2026-12-23 · 项目验收**　本机 3000 端口的应用、数据库和 Redis 健康接口均返回 200。Hono CLI 在 Bun 下复查 Redis 接口，得到 `healthy` 和 `Cache-Control: no-store`。未登录访问 `/api/users/me` 仍返回 401。下一课学习 [Redis 连接复用与断线恢复](04-12-Redis连接复用.md)。

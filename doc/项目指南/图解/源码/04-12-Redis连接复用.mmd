@@ -1,0 +1,62 @@
+---
+title: 回音里 · 04-12　Redis 连接复用与重试（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 114
+    messageMargin: 21
+    boxMargin: 12
+    width: 171
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant H as Hono · 健康检查
+    participant S as redis.ts · 共享客户端
+    participant R as Redis 容器
+    rect rgb(244, 249, 255)
+        Note over H,R: 首次访问与后续访问
+        H->>S: 请求 A · checkRedis()
+        S->>S: 保存客户端 1
+        S->>R: 建立连接 1，发送 PING
+        R-->>S: PONG
+        S-->>H: true · Hono 返回 200
+        H->>S: 请求 B · checkRedis()
+        S->>R: 复用连接 1，发送 PING
+    end
+    alt 正常收到 PONG
+        R-->>S: PONG
+        S-->>H: true · Hono 返回 200
+    else 原来已连接，本次 PING 报连接关闭
+        Note over S,R: ERR_REDIS_CONNECTION_CLOSED
+        S->>S: 移除旧引用，取新客户端
+        S->>R: 仅重试一次 PING
+        alt 新连接成功
+            R-->>S: PONG
+            S-->>H: true · Hono 返回 200
+        else 重试仍失败
+            S-->>H: false · Hono 返回 503
+        end
+    else 等待回复超时等其他错误
+        S-->>H: false · Hono 返回 503
+    end

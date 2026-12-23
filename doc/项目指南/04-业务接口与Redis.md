@@ -12,7 +12,7 @@
 
 [登录与会话](04-10-登录与会话.md)已接入并验收。`POST /api/auth/login` 验证密码后写入 HttpOnly Cookie，`GET /api/users/me` 读取当前用户，`POST /api/auth/logout` 撤销当前客户端的会话。现阶段用单个 Hono 进程内的 [Map](../../services/api/src/lib/session.ts) 保存会话，固定有效期一小时，进程重启后需重新登录。后续再迁到 Redis。下方的服务拆分和缓存均为目标设计。
 
-[Redis 容器与键过期实验](02-02-Docker-Compose与Redis.md)已通过。下一步按 [Hono 连接 Redis](04-11-Hono与Redis.md) 添加 `GET /api/health/redis`，用 Bun 内置客户端检查从 Mac 到容器的连接。该路由待接入，现有会话与用户资料查询保持不变。
+[Redis 容器与键过期实验](02-02-Docker-Compose与Redis.md)、[Hono 连接 Redis](04-11-Hono与Redis.md)和[连接复用与断线恢复](04-12-Redis连接复用.md)已通过。`GET /api/health/redis` 复用当前进程的可用连接，每次仍执行 PING。旧连接报关闭时仅为 PING 重试一次。会话与用户资料暂未迁入 Redis。
 
 ## 服务边界
 
