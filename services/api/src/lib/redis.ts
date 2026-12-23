@@ -2,11 +2,23 @@ import { RedisClient } from "bun"; // Bun 内置的 Redis 客户端
 
 let sharedRedis: RedisClient | undefined; // 同一个 API 进程内复用
 
-function getRedis(): RedisClient {
+function getRedis(): RedisClient | undefined {
   if (sharedRedis) return sharedRedis; // 已有客户端，直接复用
 
-  // 上一课每次检查都新建连接，本课按需创建，地址对应 Docker 发布到 Mac 的端口
-  const redis = new RedisClient("redis://127.0.0.1:6379", {
+  // 04-12 连接复用：上一课每次检查都新建连接，本课按需创建，地址对应 Docker 发布到 Mac 的端口
+  const password = process.env.REDIS_PASSWORD; // 由开发脚本加载 infra/.env
+  const port = process.env.REDIS_PORT || "6379"; // 和 Compose 的本机端口保持一致
+
+  if (!password || !/^\d{1,5}$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+    console.error("请检查 infra/.env 中的 REDIS_PASSWORD 和 REDIS_PORT");
+    return undefined; // 缺少密码时不尝试匿名连接
+  }
+
+  const url = new URL(`redis://127.0.0.1:${port}`);
+  url.username = "default"; // 对应 Redis ACL 中的用户
+  url.password = password; // 交给 URL 处理，不打印包含密码的地址
+
+  const redis = new RedisClient(url.toString(), {
     connectionTimeout: 2000, // 建立连接的超时时间，单位为毫秒
     idleTimeout: 2000, // 连接后长时间收不到数据就断开
     autoReconnect: false, // 本次检查失败后不在后台反复重连
@@ -30,6 +42,8 @@ export function checkRedis(): Promise<boolean> {
 
 async function pingRedis(canRetry: boolean): Promise<boolean> {
   const redis = getRedis();
+  if (!redis) return false; // 当前 Redis 配置不可用，健康接口返回 503
+
   const wasConnected = redis.connected; // 记录检查前的状态，实际是否可用仍由 PING 判断
 
   try {
