@@ -13,8 +13,9 @@ const userIdSchema = z.uuid(); // 与 users.id 的 UUID 类型对应
 // 固定路径先注册，避免后面的 /:id 把 me 当成 UUID
 userRoutes.get("/me", async (c) => {
   c.header("Cache-Control", "no-store");
-  const userId = getSessionUserId(c);
-  if (!userId) return fail(c, "UNAUTHENTICATED");
+  const userId = await getSessionUserId(c);
+  if (userId === undefined) return fail(c, "SESSION_UNAVAILABLE");
+  if (userId === null) return fail(c, "UNAUTHENTICATED");
 
   return replyWithProfile(c, userId, "session");
 });
@@ -47,7 +48,8 @@ async function replyWithProfile(c: Context, userId: string, source: "session" | 
 
   if (!profile) {
     if (source === "session") {
-      endSession(c); // 账号已经删除，原会话也要失效
+      const ended = await endSession(c); // 账号已经删除，原会话也要失效
+      if (!ended) return fail(c, "SESSION_UNAVAILABLE");
       return fail(c, "UNAUTHENTICATED");
     }
 

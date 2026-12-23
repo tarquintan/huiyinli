@@ -98,14 +98,16 @@ authRoutes.post("/login", authBodyLimit, async (c) => {
   const valid = await Bun.password.verify(password, hash); // 输入的密码在前，保存的哈希在后
   if (!user || !valid) return fail(c, "INVALID_CREDENTIALS");
 
-  startSession(c, user.id); // 只有验证通过才能建立会话
+  const started = await startSession(c, user.id); // 只有验证通过才能建立会话
+  if (!started) return fail(c, "SESSION_UNAVAILABLE");
   return ok(c, { id: user.id }); // 会话 ID 通过 Set-Cookie 发送，响应体中只有用户 ID
 });
 
-authRoutes.post("/logout", authBodyLimit, (c) => {
+authRoutes.post("/logout", authBodyLimit, async (c) => {
   c.header("Cache-Control", "no-store");
   if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
 
-  endSession(c); // 只撤销当前客户端携带的会话，重复退出也返回成功
+  const ended = await endSession(c); // 只撤销当前客户端携带的会话，重复退出也返回成功
+  if (!ended) return fail(c, "SESSION_UNAVAILABLE");
   return ok(c, null);
 });
