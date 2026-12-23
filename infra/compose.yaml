@@ -33,9 +33,10 @@ services: # 定义当前项目需要的服务
       - |
         # 密码文件缺失或为空时退出，避免匿名启动
         test -s /run/secrets/redis_password
-        # 取文件的 SHA-256 摘要，保留 PING，并把读写范围限定到 session:*
+        # 取文件的 SHA-256 摘要，保留 PING，分别限制会话与公开资料的读写权限
         hash=$$(sha256sum /run/secrets/redis_password | cut -d ' ' -f 1)
-        exec docker-entrypoint.sh redis-server --user default reset on "#$$hash" +ping +get +set +del +ttl '~session:*'
+        exec docker-entrypoint.sh redis-server --user default reset on "#$$hash" +ping +get +set +del +ttl '~session:*' \
+          '(+hmget +hsetex +httl +del ~user:*)'
 
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379" # 供后续在 Mac 上运行的 Hono 连接
