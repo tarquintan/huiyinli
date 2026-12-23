@@ -14,6 +14,7 @@ const errors = {
   USER_NOT_FOUND: { status: 404, message: "用户不存在" },
   ROUTE_NOT_FOUND: { status: 404, message: "接口不存在" },
   DATABASE_UNAVAILABLE: { status: 503, message: "数据库暂不可用" },
+  SESSION_UNAVAILABLE: { status: 503, message: "会话服务暂不可用，请稍后重试" },
   INTERNAL_ERROR: { status: 500, message: "服务器内部错误" },
 } as const; // 保留 400、404 等字面量类型
 
