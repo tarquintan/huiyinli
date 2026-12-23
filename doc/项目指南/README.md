@@ -42,6 +42,7 @@
 | [04-10 登录与会话](04-10-登录与会话.md)                     | 密码验证、Cookie、当前用户与退出       | 04-10-登录与会话          |
 | [04-11 Hono 连接 Redis](04-11-Hono与Redis.md)               | Bun 原生客户端、PING、超时与健康检查   | 04-11-Hono与Redis         |
 | [04-12 Redis 连接复用](04-12-Redis连接复用.md)              | 连接复用、有限重试和并发请求验证       | 04-12 连接复用、并发检查  |
+| [04-13 Redis 访问控制](04-13-Redis访问控制.md)              | 环境变量、Compose secrets、ACL 与认证  | 04-13-Redis访问控制       |
 | [05 RabbitMQ事件](05-RabbitMQ事件.md)                       | 从点赞到通知落库                       | 05                        |
 | [06 SSE通知](06-SSE通知.md)                                 | 实时推送、未读数与离线补齐             | 06                        |
 | [07 WebSocket聊天](07-WebSocket聊天.md)                     | 公共聊天室、心跳与断线恢复             | 07                        |

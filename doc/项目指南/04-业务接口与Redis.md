@@ -14,6 +14,8 @@
 
 [Redis 容器与键过期实验](02-02-Docker-Compose与Redis.md)、[Hono 连接 Redis](04-11-Hono与Redis.md)和[连接复用与断线恢复](04-12-Redis连接复用.md)已通过。`GET /api/health/redis` 复用当前进程的可用连接，每次仍执行 PING。旧连接报关闭时仅为 PING 重试一次。会话与用户资料暂未迁入 Redis。
 
+[Redis 访问控制](04-13-Redis访问控制.md)已启用。开发实例的 `default` 用户需要认证，当前只开放 PING，GET 被拒绝符合预期。联调发现 PostgreSQL 密码不匹配，见 [ISSUE-028](10-开发问题记录.md)。恢复数据库连接后再继续会话迁移。
+
 ## 服务边界
 
 网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。

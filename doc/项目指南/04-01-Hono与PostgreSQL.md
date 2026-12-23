@@ -15,7 +15,7 @@ services/api/
 
 **目标**　在浏览器访问 `GET /api/health/db`，让本机 Hono 请求 Docker 中的 PostgreSQL 执行一次 `SELECT 1 AS ok`。只有实际拿到数字 1 才返回 HTTP 200。原有 `/api/health` 继续服务于 Shell。
 
-**进度**　2026-12-22，已完成。项目使用 Bun 1.3.14、Hono 5.0.3 和 PostgreSQL 17.10。两个接口已在原项目验收，下一课学习 [Drizzle 与 Bun.SQL](04-02-Drizzle与BunSQL.md)。
+**进度**　2026-12-22 首次验收通过。2026-12-23 配置 Redis 后数据库接口回归为 503，已重新打开，见 [ISSUE-028](10-开发问题记录.md) 和下方排查步骤。
 
 ## 1. 为什么连 5434
 
@@ -137,6 +137,17 @@ bun run dev
 - 旧接口返回 200，新接口返回 404，检查路径和运行中的入口是否已注册新路由。
 - 新接口返回 503 和 `{"success":false,"status":"unavailable"}`，说明 Hono 已经接到请求。按终端提示检查开发脚本、密码是否为空，再到 `infra/` 执行 [docker compose ps](https://docs.docker.com/reference/cli/docker/compose/ps/) 核对 `healthy` 和 `127.0.0.1:5434->5432/tcp`。数据库首次初始化后，单改 `.env` 不会同步重置库内密码。保留原数据卷。
 - 如果单独使用 Hono CLI 复查，CLI 不会执行 `scripts.dev`。需要给应用选择 Bun 运行时并单独提供环境变量，详见 [ISSUE-021](10-开发问题记录.md)。本课用浏览器验收即可。
+
+### 容器健康但数据库接口返回 503
+
+容器内的存活检查和本机 Hono 通过映射端口进行的密码认证是两项检查。当前 [db.ts](../../services/api/src/lib/db.ts) 只读取外层错误的 `code`，Drizzle 包装错误时可能显示 `UNKNOWN`。本次底层 `error.cause.errno` 是 [28P01，密码无效](https://www.postgresql.org/docs/17/errcodes-appendix.html)。排查时只看错误码，不打印连接参数或完整错误对象。
+
+[PostgreSQL 官方镜像](https://hub.docker.com/_/postgres)在初始化空数据目录时使用数据库密码变量。要给已有角色换密码，需同步修改数据库和 API 的连接配置。无需删除数据卷或重建容器。
+
+1. 在 [infra/](../../infra/) 执行 `docker compose exec postgres psql -U huiyinli -d huiyinli`。
+2. 看到 `huiyinli=#` 后输入 [`\password huiyinli`](https://www.postgresql.org/docs/17/app-psql.html)，按提示输入两次新密码。输入会隐藏，不要将密码直接写在命令中。完成后输入 `\q` 退出。
+3. 在 [infra/.env](../../infra/.env) 核对 `POSTGRES_PASSWORD` 与刚才输入的密码一致。建议给数据库单独生成一个密码，保持 Redis 配置不变。其他使用同一数据库角色的客户端也需更新。
+4. 在 [services/api/](../../services/api/) 停掉旧进程后执行 `bun run dev`，重新检查应用、数据库和 Redis 三个健康接口是否均为 200。
 
 ## 6. 验收记录
 

@@ -11,6 +11,8 @@ infra/
 
 **本课目标**　在容器里收到 `PONG`，再亲眼看到一个练习键从能读到值变成过期。练习键使用 `demo:ttl`，值为 `hello`。本次不使用任何真实登录数据。
 
+**后续课程提示**　本页保留首次启动时的配置。完成 [04-13 访问控制](04-13-Redis访问控制.md) 后，匿名 PING 会返回 `NOAUTH`，认证后的 GET 也会因权限受限而被拒绝。请按 04-13 的方法验证，保留已启用的访问控制。
+
 ## 1. 修改现有 Compose 文件
 
 打开 [infra/compose.yaml](../../infra/compose.yaml)。这是项目已有的手写配置。将 `redis` 放在 `services` 下，和 `postgres` 同级。将 `redis_data` 放在文件底部的 `volumes` 下，和 `postgres_data` 同级。保留原来的 `infra/.env` 和数据库配置，不再创建另一份 Compose 文件。
