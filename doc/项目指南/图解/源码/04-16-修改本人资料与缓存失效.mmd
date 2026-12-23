@@ -1,0 +1,72 @@
+---
+title: 回音里 · 04-16　修改本人资料与缓存失效（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 94
+    messageMargin: 16
+    boxMargin: 12
+    width: 154
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant C as 客户端
+    participant H as Hono
+    participant R as Redis
+    participant P as PostgreSQL
+    rect rgb(244,248,255)
+        C->>H: PATCH /api/users/me
+        H->>R: GET 会话键
+        R-->>H: 返回当前 userId
+        Note over C,R: 会话失效返回 401，无法验证会话返回 503，均不更新资料
+        H->>H: 只接受允许修改的字段
+    end
+    rect rgb(240,251,246)
+        H->>P: 按 userId 执行 UPDATE … RETURNING
+        Note over H,P: 等待本条语句提交成功。更新报错时停止，不删除缓存
+        P-->>H: 返回更新后的四个公开字段
+        H->>R: DEL user:{userId}
+        alt 返回 1 或 0
+            R-->>H: 删除成功或原本就没有缓存
+            H-->>C: 200 · 新资料 · OK
+        else 未收到删除确认
+            Note over H,R: Redis 异常，数据库已提交
+            H-->>C: 200 · 新资料 · UNKNOWN
+        end
+    end
+    rect rgb(255,248,236)
+        Note over C,P: 删除成功后，依次查询同一用户的公开资料
+        C->>H: GET /api/users/:id
+        H->>R: HMGET 资料字段
+        R-->>H: 未命中
+        H->>P: SELECT 公开字段
+        P-->>H: 新资料
+        H->>R: HSETEX 回填新资料
+        R-->>H: 写入成功
+        H-->>C: 200 · 新资料 · MISS
+        C->>H: 再次 GET
+        H->>R: HMGET 资料字段
+        R-->>H: 命中新资料
+        H-->>C: 200 · 新资料 · HIT
+    end

@@ -38,11 +38,13 @@
 
 **当前实现**　[用户公开资料旁路缓存](04-15-用户公开资料缓存.md) 已接入 [GET /api/users/:id](../../services/api/src/routes/users.ts)。[缓存模块](../../services/api/src/lib/user-profile-cache.ts) 用 Hash 保存昵称、头像和简介，`HMGET` 读取，`HSETEX` 写入并设置一小时的字段有效期，`HTTL` 查看剩余秒数。通过响应头 `X-Profile-Cache` 区分命中（HIT）、未命中（MISS）和缓存读写失败（BYPASS）。见[公开资料查询时序图](图解/04-15-用户公开资料缓存.png)。
 
-Redis 暂不可用时，公开资料可回源到数据库。当前用户接口 `/api/users/me` 仍需先验证会话，再查 PostgreSQL 确认账号存在。后续在更新或删除资料的数据库事务提交后主动删除资料缓存。在此之前，直接改库可能让公开接口暂时读到旧值。
+Redis 暂不可用时，公开资料可回源到数据库。`GET /api/users/me` 仍需先验证会话，再查 PostgreSQL 确认账号存在。直接用 SQL 更新或删除账号会绕过接口的缓存清理，公开接口可能暂时读到旧值。
+
+**当前实现**　[修改本人资料与缓存失效](04-16-修改本人资料与缓存失效.md) 已接入 [PATCH /api/users/me](../../services/api/src/routes/users.ts)。用会话中的用户 ID 更新昵称、头像或简介，等待 PostgreSQL 提交，再删除该用户的资料键。响应头 `X-Profile-Invalidation` 的 `OK` 表示 Redis 已确认删除操作，`UNKNOWN` 表示数据库已保存但删除结果无法确认。见[修改与回填时序](图解/04-16-修改本人资料与缓存失效.png)和[旧查询延迟回填](图解/04-16-旧资料回填.png)。
 
 | Redis Key       | 结构   | 写入和过期策略（含后续规划）                    |
 | --------------- | ------ | ----------------------------------------------- |
-| user:{userId}   | Hash   | 昵称、头像与简介各缓存 1 小时，修改后删除待实现 |
+| user:{userId}   | Hash   | 昵称、头像与简介各缓存 1 小时，PATCH 提交后删除 |
 | post:{id}       | String | 热门动态详情 JSON，30 分钟，修改或删除后失效    |
 | hot:{date}      | ZSet   | member 为动态 ID，按日计分，保留 2 天           |
 | users:online    | ZSet   | 成员为用户 ID，分值为最近活跃时间，清理过期成员 |

@@ -1,0 +1,65 @@
+---
+title: 回音里 · 04-16　旧昵称是怎样被写回缓存的（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 94
+    messageMargin: 16
+    boxMargin: 12
+    width: 154
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant W as Hono · 修改请求
+    participant G as Hono · 查询请求
+    participant R as Redis
+    participant P as PostgreSQL
+    rect rgb(255,244,236)
+        Note over W,P: ① 如果先删除缓存，修改尚未提交，新的查询可能读到旧值
+        W->>R: DEL 旧资料
+        G->>R: 读取公开资料
+        R-->>G: 未命中
+        G->>P: SELECT
+        P-->>G: 旧昵称「小雨」
+        G->>R: 回填「小雨」
+        W->>P: UPDATE 并提交「小雨同学」
+        Note over R,P: Redis 还是「小雨」，数据库已是「小雨同学」
+    end
+    rect rgb(242,247,255)
+        Note over W,P: ② 先提交再删除，仍需留意更早开始且尚未回填的查询
+        G->>R: 读取公开资料
+        R-->>G: 未命中
+        G->>P: SELECT
+        P-->>G: 旧昵称「小雨」
+        Note over G,R: 练习中暂停这次回填
+        W->>P: UPDATE 并提交「小雨同学」
+        P-->>W: 提交成功
+        W->>R: DEL 资料键
+        R-->>W: 0，键原本就不存在
+        Note over G,R: 恢复之前暂停的查询
+        G->>R: 旧请求回填「小雨」
+        G->>R: 下一次公开查询
+        R-->>G: HIT · 仍为「小雨」
+        Note over W,P: 本课先掌握正常顺序。已开始的旧查询如何处理，留在 V2 验证
+    end
