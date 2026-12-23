@@ -36,19 +36,23 @@ function getRedis(): RedisClient | undefined {
   return redis;
 }
 
-export function checkRedis(): Promise<boolean> {
-  return pingRedis(true); // 本次健康检查最多额外尝试一次
+export async function checkRedis(): Promise<boolean> {
+  const reply = await runRedis((redis) => redis.ping(), true); // 本次健康检查最多额外尝试一次
+  return reply === "PONG"; // 收到预期回复才算健康
 }
 
-async function pingRedis(canRetry: boolean): Promise<boolean> {
+// 只有能安全重放的单条命令才显式开启重试
+export async function runRedis<T>(
+  command: (redis: RedisClient) => Promise<T>,
+  canRetry = false,
+): Promise<T | undefined> {
   const redis = getRedis();
-  if (!redis) return false; // 当前 Redis 配置不可用，健康接口返回 503
+  if (!redis) return undefined; // 当前 Redis 配置不可用，健康接口返回 503
 
-  const wasConnected = redis.connected; // 记录检查前的状态，实际是否可用仍由 PING 判断
+  const wasConnected = redis.connected; // 记录执行前的状态，实际是否可用仍由命令结果判断
 
   try {
-    const reply = await redis.ping(); // 第一条命令自动建立连接
-    return reply === "PONG"; // 收到预期回复才算健康
+    return await command(redis); // 第一条命令自动建立连接，await 让 catch 捕获异步错误
   } catch (error) {
     if (sharedRedis === redis) {
       sharedRedis = undefined; // 先移除失败的客户端，下次请求会重新创建
@@ -58,10 +62,10 @@ async function pingRedis(canRetry: boolean): Promise<boolean> {
     const code = error instanceof Error && "code" in error ? error.code : "UNKNOWN";
 
     if (canRetry && wasConnected && code === "ERR_REDIS_CONNECTION_CLOSED") {
-      return pingRedis(false); // 旧连接断开，只给本次 PING 一次重试机会
+      return runRedis(command, false); // 旧连接断开，只给本次命令一次重试机会
     }
 
-    console.error("Redis 健康检查失败", code); // 只在后端记录错误码
-    return false;
+    console.error("Redis 命令失败", code); // 只在后端记录错误码
+    return undefined; // 命令出错，区别于 GET 未命中返回的 null
   }
 }
