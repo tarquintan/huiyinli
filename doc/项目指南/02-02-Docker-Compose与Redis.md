@@ -4,10 +4,10 @@
 
 ```text
 infra/
-└── compose.yaml  # 计划修改，保留 PostgreSQL，加入 Redis 服务和独立数据卷
+└── compose.yaml  # 修改，保留 PostgreSQL，加入 Redis 服务和独立数据卷
 ```
 
-**2026-12-22 · 进行中**　项目当前只有 PostgreSQL 服务。下面的配置示例已通过 Compose 静态校验，仍需手动合并、启动 Redis 并实测。当前[登录会话](../../services/api/src/lib/session.ts)仍在 Hono 进程的 Map 中。
+**2026-12-22 · 已完成**　项目 PostgreSQL 和 Redis 容器均为健康状态。Redis 8.12.2 已通过容器内连接与键过期验证。当前[登录会话](../../services/api/src/lib/session.ts)仍在 Hono 进程的 Map 中。
 
 **本课目标**　在容器里收到 `PONG`，再亲眼看到一个练习键从能读到值变成过期。练习键使用 `demo:ttl`，值为 `hello`。本次不使用任何真实登录数据。
 
@@ -123,4 +123,4 @@ TTL demo:ttl
 
 现有的 [session.ts](../../services/api/src/lib/session.ts) 用 `expiresAt` 和 `Date.now()` 判断会话是否失效。练习里的 `EX 30` 让 Redis 负责这项工作。迁移时会沿用登录后固定一小时的规则，读取会话不延长有效期。退出登录时依然需要主动撤销当前会话。
 
-**本课验收**　两个容器都健康，`PING` 成功，且同一个键在过期前后分别读到 `hello` 和 `(nil)`。下一课从 Mac 上运行的 Hono 连接 Redis，独立验证端口映射，之后再迁移会话。仅在容器里看到 `PONG` 还不足以证明 Hono 已连通。
+**本课验收**　项目通过 `docker compose config --quiet`，Redis 已发布到 `127.0.0.1:6379`，命名卷挂载到 `/data`。在项目容器内执行 `PING` 返回 `PONG`。用独立临时键验证，写入后立即读到 `hello` 和 30 秒，31 秒后已读不到值且 `TTL` 为 `-2`。下一课[让本机 Hono 连接 Redis](04-11-Hono与Redis.md)，独立验证端口映射，之后再迁移会话。
