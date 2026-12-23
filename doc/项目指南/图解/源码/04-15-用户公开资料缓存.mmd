@@ -1,0 +1,71 @@
+---
+title: 回音里 · 04-15　用户公开资料缓存（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 81
+    messageMargin: 18
+    boxMargin: 12
+    width: 154
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as 浏览器
+    participant H as Hono
+    participant R as Redis
+    participant D as PostgreSQL
+    Note over B,D: GET /api/users/:id　以小明为例，每次都先校验用户 ID
+    rect rgb(243, 248, 255)
+        Note over B,D: ① 首次读取，未命中
+        B->>H: 请求公开资料
+        H->>R: HMGET 三个字段
+        R-->>H: 字段缺失
+        H->>D: 按用户 ID 查四个公开字段
+        alt 找到用户
+            D-->>H: ID、昵称、头像、简介
+            H->>R: HSETEX · 过期 1 小时
+            R-->>H: 写入成功
+            H-->>B: 200 · MISS
+        else 没有该用户
+            D-->>H: 无记录
+            H-->>B: 404 · 不写入缓存
+        end
+    end
+    rect rgb(241, 251, 246)
+        Note over B,D: ② 再次读取，命中后跳过数据库
+        B->>H: 请求相同用户
+        H->>R: HMGET 三个字段
+        R-->>H: 昵称、头像、简介
+        H-->>B: 200 · HIT
+    end
+    rect rgb(255, 248, 236)
+        Note over B,D: ③ Redis 读取失败，仍可查询公开资料
+        B->>H: 请求公开资料
+        H->>R: HMGET 三个字段
+        Note over H,R: 连接失败或超时
+        H->>D: 按用户 ID 查询
+        D-->>H: 找到公开资料
+        H-->>B: 200 · BYPASS
+    end
+    Note over B,D: 写缓存失败也返回已查到的资料，标记 BYPASS

@@ -10,11 +10,11 @@
 
 第一个业务接口 [GET /api/users/:id](04-07-用户公开资料.md) 已通过验收。先用 Zod 校验 UUID，再用 Drizzle 按主键读取四个公开字段。[计时中间件、统一响应和全局异常处理](04-08-Hono中间件与响应.md) 已接入，健康检查保留顶层字段。[POST /api/auth/register](04-09-用户注册.md) 已实现，创建成功后可用返回的 ID 查询公开资料。两个请求争用同一登录名时，见[并发注册时序图](图解/04-09-并发注册.png)。
 
-[登录与会话](04-10-登录与会话.md)已接入并验收。`POST /api/auth/login` 验证密码后写入 HttpOnly Cookie，`GET /api/users/me` 读取当前用户，`POST /api/auth/logout` 撤销当前客户端的会话。[会话模块](../../services/api/src/lib/session.ts) 已改用 Redis 保存会话，固定有效期一小时，API 重启后可以继续使用原会话。下方的服务拆分和缓存均为目标设计。
+[登录与会话](04-10-登录与会话.md)已接入并验收。`POST /api/auth/login` 验证密码后写入 HttpOnly Cookie，`GET /api/users/me` 读取当前用户，`POST /api/auth/logout` 撤销当前客户端的会话。[会话模块](../../services/api/src/lib/session.ts) 已改用 Redis 保存会话，固定有效期一小时，API 重启后可以继续使用原会话。下方的服务拆分仍为目标设计。
 
-[Redis 容器与键过期实验](02-02-Docker-Compose与Redis.md)、[Hono 连接 Redis](04-11-Hono与Redis.md)和[连接复用与断线恢复](04-12-Redis连接复用.md)已通过。`GET /api/health/redis` 复用当前进程的可用连接，每次仍执行 PING。旧连接报关闭时仅为 PING 重试一次。用户资料仍从 PostgreSQL 查询。
+[Redis 容器与键过期实验](02-02-Docker-Compose与Redis.md)、[Hono 连接 Redis](04-11-Hono与Redis.md)和[连接复用与断线恢复](04-12-Redis连接复用.md)已通过。`GET /api/health/redis` 复用当前进程的可用连接，每次仍执行 PING。旧连接报关闭时，健康检查和公开资料读取都允许重试一次。资料回填失败时不重试。
 
-[Redis 访问控制](04-13-Redis访问控制.md)已启用。项目保留 PING 权限，并将 GET、SET、DEL 和 TTL 限制在 `session:*`。浏览器 Cookie 中的 `sessionId` 经摘要处理生成 `sessionKey`，Redis 保存对应的 `userId`。详见 [Redis 会话](04-14-Redis会话.md)。
+[Redis 访问控制](04-13-Redis访问控制.md)已启用。[Compose 配置](../../infra/compose.yaml) 保留 PING 权限，为 `session:*` 开放 GET、SET、DEL 和 TTL，为 `user:*` 单独开放 HMGET、HSETEX、HTTL 和 DEL。浏览器 Cookie 中的 `sessionId` 经摘要处理生成 `sessionKey`，Redis 保存对应的 `userId`。详见 [Redis 会话](04-14-Redis会话.md)。
 
 ## 服务边界
 
@@ -36,11 +36,13 @@
 
 ![缓存未命中时的时序](图解/04.png)
 
-只缓存可公开的字段。Redis 暂不可用时，资料与动态详情可回源到数据库。缓存失效后仍应能完整展示业务数据。
+**当前实现**　[用户公开资料旁路缓存](04-15-用户公开资料缓存.md) 已接入 [GET /api/users/:id](../../services/api/src/routes/users.ts)。[缓存模块](../../services/api/src/lib/user-profile-cache.ts) 用 Hash 保存昵称、头像和简介，`HMGET` 读取，`HSETEX` 写入并设置一小时的字段有效期，`HTTL` 查看剩余秒数。通过响应头 `X-Profile-Cache` 区分命中（HIT）、未命中（MISS）和缓存读写失败（BYPASS）。见[公开资料查询时序图](图解/04-15-用户公开资料缓存.png)。
 
-| Redis Key       | 结构   | 写入和过期策略                                  |
+Redis 暂不可用时，公开资料可回源到数据库。当前用户接口 `/api/users/me` 仍需先验证会话，再查 PostgreSQL 确认账号存在。后续在更新或删除资料的数据库事务提交后主动删除资料缓存。在此之前，直接改库可能让公开接口暂时读到旧值。
+
+| Redis Key       | 结构   | 写入和过期策略（含后续规划）                    |
 | --------------- | ------ | ----------------------------------------------- |
-| user:{id}       | Hash   | 公开昵称、头像与简介，1 小时，修改后删除        |
+| user:{userId}   | Hash   | 昵称、头像与简介各缓存 1 小时，修改后删除待实现 |
 | post:{id}       | String | 热门动态详情 JSON，30 分钟，修改或删除后失效    |
 | hot:{date}      | ZSet   | member 为动态 ID，按日计分，保留 2 天           |
 | users:online    | ZSet   | 成员为用户 ID，分值为最近活跃时间，清理过期成员 |
