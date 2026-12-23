@@ -1,0 +1,65 @@
+---
+title: 回音里 · 04-14　API 重启后如何识别用户（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 135
+    messageMargin: 18
+    boxMargin: 12
+    width: 168
+    height: 54
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as 浏览器
+    participant A as Hono · API
+    participant R as Redis
+    rect rgb(244, 249, 255)
+        B->>A: POST /api/auth/login
+        Note over A: 查库并校验密码，生成随机 ID
+        A->>R: SET 会话键 用户ID EXAT 到期时间
+        R-->>A: OK
+        opt 当前浏览器原有会话
+            A->>R: DEL 旧会话键
+            R-->>A: 已删除或已过期
+        end
+        A-->>B: 200 · 写入 HttpOnly Cookie
+    end
+    Note over B,R: 只重启 API，Cookie 和 Redis 中的会话仍在
+    B->>A: GET /api/users/me，携带 Cookie
+    A->>R: GET 会话键
+    alt 找到会话
+        R-->>A: 用户 ID
+        A-->>B: 查库成功后返回 200 和公开资料
+    else 已过期或已撤销
+        R-->>A: null
+        A-->>B: 401 · 清理无效 Cookie
+    else Redis 暂不可用
+        A-->>B: 503 · 保留 Cookie，稍后重试
+    end
+    rect rgb(245, 252, 248)
+        B->>A: POST /api/auth/logout
+        A->>R: DEL 当前会话键
+        R-->>A: 1 或 0
+        A-->>B: 200 · 清除 Cookie
+    end

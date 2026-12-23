@@ -14,7 +14,7 @@
                 └── redis.ts  # 修改，读取环境变量，建立认证连接
 ```
 
-**2026-12-23 · Redis 访问控制已完成，联调阻塞**　项目 Redis 已验证认证与权限。PostgreSQL 健康检查因密码不匹配返回 503，见 [ISSUE-028](10-开发问题记录.md)。保留 [Map 会话](../../services/api/src/lib/session.ts)。
+**2026-12-23 · 已完成**　项目 Redis 已验证认证与权限。PostgreSQL 健康检查已恢复，[ISSUE-028](10-开发问题记录.md) 已关闭。下一课[将 Map 会话迁移到 Redis](04-14-Redis会话.md)。
 
 ## 1. 先看三个结果
 
