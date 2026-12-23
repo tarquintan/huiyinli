@@ -1,21 +1,53 @@
 import { RedisClient } from "bun"; // Bun 内置的 Redis 客户端
 
-export async function checkRedis(): Promise<boolean> {
-  // 本课单独检查一次新连接，地址对应 Docker 发布到 Mac 的端口
+let sharedRedis: RedisClient | undefined; // 同一个 API 进程内复用
+
+function getRedis(): RedisClient {
+  if (sharedRedis) return sharedRedis; // 已有客户端，直接复用
+
+  // 上一课每次检查都新建连接，本课按需创建，地址对应 Docker 发布到 Mac 的端口
   const redis = new RedisClient("redis://127.0.0.1:6379", {
     connectionTimeout: 2000, // 建立连接的超时时间，单位为毫秒
     idleTimeout: 2000, // 连接后长时间收不到数据就断开
     autoReconnect: false, // 本次检查失败后不在后台反复重连
   });
 
+  redis.onconnect = () => {
+    console.info("Redis 连接已建立"); // 练习时观察实际建连次数
+  };
+
+  redis.onclose = () => {
+    if (sharedRedis === redis) sharedRedis = undefined; // 旧连接关闭时不能清掉新客户端
+  };
+
+  sharedRedis = redis; // 在第一个 await 之前保存，并发请求也能复用
+  return redis;
+}
+
+export function checkRedis(): Promise<boolean> {
+  return pingRedis(true); // 本次健康检查最多额外尝试一次
+}
+
+async function pingRedis(canRetry: boolean): Promise<boolean> {
+  const redis = getRedis();
+  const wasConnected = redis.connected; // 记录检查前的状态，实际是否可用仍由 PING 判断
+
   try {
     const reply = await redis.ping(); // 第一条命令自动建立连接
     return reply === "PONG"; // 收到预期回复才算健康
   } catch (error) {
+    if (sharedRedis === redis) {
+      sharedRedis = undefined; // 先移除失败的客户端，下次请求会重新创建
+      redis.close(); // 只释放失败的连接，正常返回时保留连接
+    }
+
     const code = error instanceof Error && "code" in error ? error.code : "UNKNOWN";
+
+    if (canRetry && wasConnected && code === "ERR_REDIS_CONNECTION_CLOSED") {
+      return pingRedis(false); // 旧连接断开，只给本次 PING 一次重试机会
+    }
+
     console.error("Redis 健康检查失败", code); // 只在后端记录错误码
     return false;
-  } finally {
-    redis.close(); // 释放本次检查专用的连接
   }
 }
