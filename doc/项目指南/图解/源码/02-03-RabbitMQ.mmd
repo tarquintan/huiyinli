@@ -1,0 +1,66 @@
+---
+title: 回音里 · 02-03　RabbitMQ 的两个端口（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 96
+    messageMargin: 16
+    boxMargin: 12
+    width: 154
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant T as 终端与 Compose
+    participant R as RabbitMQ 容器
+    participant W as Mac 浏览器
+    participant A as Bun 程序（后续）
+    rect rgb(243,248,255)
+        Note over T,R: ① 本课先看节点是否在运行
+        T->>R: 启动 rabbitmq 服务
+        Note over T,R: 等待容器内 check_running 通过
+        alt 应用正常
+            R-->>T: healthy
+            T->>R: 容器内执行 listeners
+            R-->>T: 核对 5672 和 15672
+        else 启动异常
+            R-->>T: 检查日志，先排除启动问题
+        end
+    end
+    rect rgb(240,251,246)
+        Note over R,W: ② 本课再验证管理入口
+        W->>R: HTTP · 127.0.0.1:15672
+        R-->>W: 显示管理登录页
+        W->>R: 使用练习账号登录
+        alt 登录成功
+            R-->>W: 进入 Overview
+        else 登录失败
+            R-->>W: 核对首次初始化的账号
+        end
+    end
+    rect rgb(255,248,236)
+        Note over R,A: ③ 后续课程才验证消息收发
+        A->>R: AMQP · 127.0.0.1:5672
+        R-->>A: 认证通过后建立消息连接
+        Note over R,A: 能登录管理页，只验证了 HTTP 管理入口
+    end
