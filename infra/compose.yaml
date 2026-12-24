@@ -54,9 +54,32 @@ services: # 定义当前项目需要的服务
       timeout: 3s
       retries: 10
 
+  rabbitmq: # 和 postgres、redis 同级
+    image: rabbitmq:4-management # RabbitMQ 4，包含管理插件
+    hostname: huiyinli-rabbitmq # 固定主机名，让重建后的节点沿用原来的名称
+
+    environment: # 首次启动空节点时创建本地练习账号
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:?请在 infra/.env 填写 RabbitMQ 用户名}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:?请在 infra/.env 填写 RabbitMQ 密码}
+
+    ports:
+      - "127.0.0.1:5672:5672" # AMQP，供后续 Bun 程序收发消息
+      - "127.0.0.1:15672:15672" # HTTP，供本机浏览器打开管理界面
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq # 单独保存 RabbitMQ 节点数据
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"] # 检查 RabbitMQ 应用是否运行
+      start_period: 30s # 容器初始化期间给节点预留启动时间
+      interval: 15s # 两次检查的间隔
+      timeout: 10s # 单次检查超时时间
+      retries: 6 # 连续失败 6 次后标记为不健康
+
 volumes: # 声明项目使用的命名数据卷
   postgres_data:
-  redis_data: # 新增 Redis 的命名卷
+  redis_data: # Redis 的命名卷
+  rabbitmq_data: # RabbitMQ 独立的命名卷
 
 secrets:
   redis_password:
