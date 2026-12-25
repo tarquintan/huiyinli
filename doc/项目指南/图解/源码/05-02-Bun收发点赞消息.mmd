@@ -1,0 +1,65 @@
+---
+title: 回音里 · 05-02　Bun 发布确认与消费确认（练习）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 95
+    messageMargin: 16
+    boxMargin: 12
+    width: 170
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant P as Bun 生产者
+    participant X as Topic 交换机<br/>huiyinli.events
+    participant Q as Classic 队列<br/>notification.interaction
+    participant C as Bun 消费者
+    Note over P,C: 两个脚本使用各自的 AMQP 连接和通道，连接本机 5672
+    rect rgb(243,248,255)
+        Note over P,Q: ① 先运行生产者，暂不启动消费者
+        P->>X: 发布 post.liked，开启 mandatory
+        alt 匹配绑定
+            X->>Q: 按 post.liked 路由入队
+            Q-->>P: RabbitMQ 发回发布确认
+            Note over P,Q: waitForConfirms 完成，脚本关闭连接
+        else 没有匹配的绑定
+            X-->>P: 先退回消息，触发 return
+            X-->>P: 随后仍可能收到发布确认
+            Note over P,X: 脚本报告未路由
+        end
+    end
+    rect rgb(239,251,245)
+        Note over Q,C: ② 三次发布成功后再启动消费者
+        C->>Q: 订阅队列，prefetch = 1
+        Q-->>C: 投递一条消息，等待 ACK
+        C->>C: 解析、校验并打印 eventId
+        alt 处理成功
+            C->>Q: 手动 ACK 当前消息
+            Q-->>C: 有下一条时继续投递
+        else 处理失败
+            C->>Q: 关闭连接，不确认这条消息
+            Note over Q,C: 未确认消息重新入队，检查原因后再启动
+        end
+    end
+    Note over P,C: 发布确认只说明 RabbitMQ 已处理发布，消费确认发生在消费者处理之后
