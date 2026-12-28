@@ -1,0 +1,57 @@
+---
+title: 回音里 · 05-05　通知表设计 · 同一次点赞如何只留一条通知（目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 146
+    messageMargin: 14
+    boxMargin: 12
+    width: 185
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant Q as RabbitMQ<br/>互动队列
+    participant C as 消费者<br/>点赞处理函数
+    participant D as PostgreSQL<br/>notifications
+    Note over Q,D: 小红点赞，给小明发通知。A 代表这次点赞的 eventId
+    Q-->>C: 投递事件 A
+    C->>D: 写入通知，冲突时跳过
+    Note over C,D: 联合唯一键为（接收者 ID，事件 ID），等待数据库提交
+    alt 第一次写入成功
+    rect rgb(235,249,243)
+        D-->>C: 新增一行，接收者为小明，事件为 A
+        C--xQ: 如果 ACK 之前连接断开
+        Note over Q,C: RabbitMQ 重新投递 A，事件 ID 保持不变
+        Q-->>C: 重投 A
+        C->>D: 再次写入（小明，A）
+        D-->>C: 唯一键冲突，跳过插入，仍为一行
+        C->>Q: 提交成功，确认本次投递
+    end
+    else 其他写入错误，例如用户不存在
+    rect rgb(255,246,232)
+        D-->>C: 外键校验失败，未保存通知
+        C->>Q: 不发 ACK，关闭连接
+        Note over Q,C: 排查用户 ID 后再启动消费者
+    end
+    end
