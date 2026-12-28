@@ -1,6 +1,6 @@
+import { db } from "@huiyinli/db";
 import { z } from "zod";
 
-import { db } from "../../db";
 import { connectRabbitMQ, prepareInteractionRoutes, queueName } from "../connection";
 import { handleComment } from "../handlers/comment";
 import { handleLike } from "../handlers/like";
@@ -23,7 +23,7 @@ export async function consumeInteractions() {
   // 该消费者独立运行，连接结束时再关闭本进程的数据库连接池
   connection.once("close", () => {
     stopping = true;
-    void db?.$client.close().catch(() => {
+    void db?.$client.end().catch(() => {
       process.exitCode = 1;
     });
   });

@@ -1,5 +1,6 @@
-import { notifications } from "../../db/schema/notifications";
-import { db } from "../db";
+import { db } from "@huiyinli/db";
+import { notifications } from "@huiyinli/db/schema";
+
 import type { CommentEvent } from "../rabbitmq/schemas/comment-event";
 import type { LikeEvent } from "../rabbitmq/schemas/like-event";
 
