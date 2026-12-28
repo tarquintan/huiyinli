@@ -1,0 +1,41 @@
+---
+title: 回音里 · 04-21　创建数据库实例并传给健康检查
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 51
+    padding: 16
+    diagramPadding: 24
+    wrappingWidth: 480
+---
+flowchart TB
+    EXPORTS("@huiyinli/db · index.ts<br/>统一导出两个函数")
+    CREATE("client.ts · createDatabase()<br/>读取环境变量，创建 Drizzle 实例")
+    CHECK("health.ts · checkDatabase(db)<br/>使用传入的实例执行 SELECT 1 AS ok")
+    DB("调用方持有 db<br/>负责复用和关闭连接")
+    OK("true<br/>读到数字 1")
+    ERROR("false<br/>结果异常或查询失败")
+    EXPORTS -.->|导出| CREATE
+    EXPORTS -.->|导出| CHECK
+    CREATE -->|返回| DB
+    DB -->|作为参数传入| CHECK
+    CHECK --> OK
+    CHECK --> ERROR
+    classDef entry fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef fn fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef client fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef success fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    classDef failure fill:#FFF1EC,stroke:#E49B84,color:#823D25,stroke-width:1.5px
+    class EXPORTS entry
+    class CREATE,CHECK fn
+    class DB client
+    class OK success
+    class ERROR failure

@@ -15,11 +15,11 @@
 └── bun.lock                # 修改，由 Bun 同步 API 的工作区依赖
 ```
 
-[包清单](../../packages/db/package.json) 中的 `exports["."]` 指定了包名对应的入口文件。它能让 Bun 找到 `src/index.ts`。入口直接定义并导出工厂，导入本身不会打开连接。
+[包清单](../../packages/db/package.json) 中的 `exports["."]` 指定了包名对应的入口文件。它能让 Bun 找到 `src/index.ts`。入口导出工厂，导入本身不会打开连接。
 
 ### 第一步　从公共入口导出工厂
 
-[packages/db/src/index.ts](../../packages/db/src/index.ts) 是唯一的源码文件。它只公开无参数的 `createDatabase()`，调用后直接得到 Drizzle 实例。完整实现见 [04-19](04-19-数据库包首次查询.md)。
+[packages/db/src/index.ts](../../packages/db/src/index.ts) 是统一入口。在 [04-19](04-19-数据库包首次查询.md) 的单文件阶段，它直接定义工厂。[04-21](04-21-数据库包拆分.md) 将实现移至 [client.ts](../../packages/db/src/client.ts) 后，原有导入路径仍可使用。
 
 ### 第二步　同步 API 依赖
 

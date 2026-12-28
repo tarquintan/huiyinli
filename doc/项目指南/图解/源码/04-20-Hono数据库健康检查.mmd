@@ -1,0 +1,56 @@
+---
+title: 回音里 · 04-20　Hono 数据库健康检查
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    noteBkgColor: '#FFFFFF'
+    noteBorderColor: '#B9CBE4'
+    noteTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 22
+    diagramMarginY: 22
+    actorMargin: 68
+    messageMargin: 14
+    boxMargin: 10
+    width: 155
+    height: 44
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant R as Hono 路由<br/>GET /api/health/db
+    participant H as db.ts<br/>checkDatabase()
+    participant D as @huiyinli/db<br/>healthDb
+    participant P as Docker<br/>PostgreSQL
+    R->>H: 等待检查结果
+    alt 缺少数据库密码
+        H-->>R: false，返回 503
+        Note over H,P: 跳过工厂和查询，基础健康接口仍可用
+    else 已配置密码
+        rect rgb(235,244,255)
+            opt 首次调用，healthDb 为空
+                H->>D: createDatabase()
+                D-->>H: 返回实例，保存到模块变量
+            end
+        end
+        H->>D: 每次都调用 execute()
+        D->>P: SELECT 1 AS ok
+        alt 结果为 1
+            P-->>D: 返回一行
+            D-->>H: result.ok 等于 1
+            H-->>R: true，返回 200
+        else 执行失败或结果异常
+            D-->>H: 抛错或没有得到预期值
+            H-->>R: false，返回 503
+        end
+    end
+    Note over R,P: 用户和通知业务继续使用原来的 Bun.SQL 实例

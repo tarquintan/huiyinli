@@ -2,7 +2,7 @@
 
 ## 先验证数据库连接
 
-完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。现在项目的 [Drizzle 实例](04-02-Drizzle与BunSQL.md) `db` 已复用 Bun.SQL 客户端 `sql`。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。业务查询继续复用 [Bun.SQL 客户端](04-02-Drizzle与BunSQL.md)。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
 
 第一张业务表从 [users 用户表设计](04-03-users用户表.md) 开始。登录名唯一，社区昵称可以重复。公开资料只选择用户 ID、昵称、头像和简介。密码哈希仅用于后端校验，不能进入响应或 Redis 公开资料缓存。
 
@@ -20,7 +20,11 @@
 
 新包的 [index.ts](../../packages/db/src/index.ts) 已通过只读探测，[04-18 从 API 导入数据库工厂](04-18-数据库工厂与getDb.md) 已验证返回 `function`。[04-19 数据库包首次查询](04-19-数据库包首次查询.md) 由助手在 API 工作区的终端执行一条只读查询，无需创建验证文件。完整流程见[首次取库与建立连接的区别](图解/04-18-数据库工厂与取库.png)。
 
-[04-17 独立数据库包与 Postgres.js](04-17-数据库访问与连接池管理.md) 计划将连接管理、表定义和两份迁移历史移入 `packages/db`。Hono 将在服务入口创建并复用 `db`，消费者和脚本把非空的 `db` 传给业务函数。参见[数据库包与进程](图解/04-17-数据库包与进程.png)和[消费者关闭顺序](图解/04-17-消费者与数据库连接池.png)。当前 API 仍由 Bun.SQL 驱动，继续使用原来的迁移目录和命令。
+[04-20 Hono 数据库健康检查](04-20-Hono数据库健康检查.md) 已接入新包。只在首次检查时创建 `healthDb`，以后每次都执行 SQL。见[健康检查时序图](图解/04-20-Hono数据库健康检查.png)。
+
+[04-21 数据库包拆分](04-21-数据库包拆分.md) 已完成。数据库包公开 `createDatabase()` 和 `checkDatabase(db)`，Hono 当前仍自行执行探测 SQL。
+
+[04-17 独立数据库包与 Postgres.js](04-17-数据库访问与连接池管理.md) 计划将连接管理、表定义和两份迁移历史移入 `packages/db`。Hono 将在服务入口创建并复用 `db`，消费者和脚本把非空的 `db` 传给业务函数。参见[数据库包与进程](图解/04-17-数据库包与进程.png)和[消费者关闭顺序](图解/04-17-消费者与数据库连接池.png)。其他业务仍由 Bun.SQL 驱动，继续使用原来的迁移目录和命令。
 
 ## 服务边界
 
