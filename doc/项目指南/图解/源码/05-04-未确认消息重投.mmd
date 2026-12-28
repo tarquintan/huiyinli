@@ -1,0 +1,60 @@
+---
+title: 回音里 · 05-04　只发布一次，为什么会收到两次点赞？
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 140
+    messageMargin: 14
+    boxMargin: 12
+    width: 185
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant A as 第一次启动<br/>消费者
+    participant Q as RabbitMQ<br/>notification.interaction
+    participant B as 第二次启动<br/>消费者
+    Note over A,B: 只发布一次点赞，假设 eventId 为 A。开始时 Ready = 1
+    A->>Q: 订阅队列，手动确认
+    Q-->>A: 首次投递 A，redelivered = false
+    A->>A: handleLike 打印 A
+    alt 正常确认
+    rect rgb(237,250,244)
+        A->>Q: ACK 本次投递
+        Note over A,Q: Ready = 0，Unacked = 0。该消息处理结束
+    end
+    else 本课练习，先跳过 ACK
+    rect rgb(255,247,231)
+        Note over A,Q: 回调返回，连接仍在。Ready = 0，Unacked = 1
+        A->>Q: Ctrl+C 关闭连接
+        Q->>Q: 未确认消息重新入队
+        Note over A,Q: Ready = 1，Unacked = 0。不要再次发布
+    end
+    rect rgb(239,246,255)
+        B->>Q: 正常启动，重新订阅
+        Q-->>B: 再次投递 A，redelivered = true
+        B->>B: handleLike 再次打印 A
+        B->>Q: ACK 本次投递
+        Note over Q,B: Ready = 0，Unacked = 0。两次处理的 eventId 相同
+    end
+    end
