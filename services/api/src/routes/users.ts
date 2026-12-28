@@ -1,10 +1,10 @@
+import { db } from "@huiyinli/db";
+import { users } from "@huiyinli/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 
-import { users } from "../db/schema/users";
-import { db } from "../lib/db";
 import { fail, ok } from "../lib/response";
 import { endSession, getSessionUserId } from "../lib/session";
 import {
