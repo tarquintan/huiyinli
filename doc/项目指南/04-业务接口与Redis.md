@@ -16,6 +16,12 @@
 
 [Redis 访问控制](04-13-Redis访问控制.md)已启用。[Compose 配置](../../infra/compose.yaml) 保留 PING 权限，为 `session:*` 开放 GET、SET、DEL 和 TTL，为 `user:*` 单独开放 HMGET、HSETEX、HTTL 和 DEL。浏览器 Cookie 中的 `sessionId` 经摘要处理生成 `sessionKey`，Redis 保存对应的 `userId`。详见 [Redis 会话](04-14-Redis会话.md)。
 
+## 数据库访问设计草案
+
+新包的 [index.ts](../../packages/db/src/index.ts) 已通过只读探测，[04-18 从 API 导入数据库工厂](04-18-数据库工厂与getDb.md) 已验证返回 `function`。[04-19 数据库包首次查询](04-19-数据库包首次查询.md) 由助手在 API 工作区的终端执行一条只读查询，无需创建验证文件。完整流程见[首次取库与建立连接的区别](图解/04-18-数据库工厂与取库.png)。
+
+[04-17 独立数据库包与 Postgres.js](04-17-数据库访问与连接池管理.md) 计划将连接管理、表定义和两份迁移历史移入 `packages/db`。Hono 将在服务入口创建并复用 `db`，消费者和脚本把非空的 `db` 传给业务函数。参见[数据库包与进程](图解/04-17-数据库包与进程.png)和[消费者关闭顺序](图解/04-17-消费者与数据库连接池.png)。当前 API 仍由 Bun.SQL 驱动，继续使用原来的迁移目录和命令。
+
 ## 服务边界
 
 网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。

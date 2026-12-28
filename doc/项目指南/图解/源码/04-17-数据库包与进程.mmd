@@ -1,0 +1,44 @@
+---
+title: 回音里 · 04-17　一个数据库包，三个进程各自管理连接池（设计草案）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 51
+    padding: 16
+    diagramPadding: 24
+    wrappingWidth: 480
+---
+flowchart TB
+    PKG("共享代码 · packages/db<br/>@huiyinli/db　createDatabase()<br/>后续迁入用户表与通知表")
+    API("Hono API 进程<br/>公开资料先查 Redis<br/>需要查库时复用 db")
+    MQ("RabbitMQ 消费进程<br/>订阅前执行 SELECT 1<br/>探测成功后传入 db")
+    CLI("业务脚本进程<br/>查询互动双方的用户 ID<br/>发布点赞或评论")
+    AP("API 连接池<br/>服务退出时关闭")
+    MP("消费者连接池<br/>订阅和在途处理结束后关闭")
+    CP("业务脚本连接池<br/>任务结束时在 finally 关闭")
+    PG[("Docker 中的 PostgreSQL<br/>沿用 users、notifications 和迁移历史")]
+    PKG -.->|导入| API
+    PKG -.->|导入| MQ
+    PKG -.->|导入| CLI
+    API -->|Drizzle + Postgres.js| AP
+    MQ -->|Drizzle + Postgres.js| MP
+    CLI -->|Drizzle + Postgres.js| CP
+    AP --> PG
+    MP --> PG
+    CP --> PG
+    classDef shared fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef entry fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef pool fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef storage fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class PKG shared
+    class API,MQ,CLI entry
+    class AP,MP,CP pool
+    class PG storage
