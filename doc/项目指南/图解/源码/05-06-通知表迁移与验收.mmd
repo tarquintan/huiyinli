@@ -1,0 +1,58 @@
+---
+title: 回音里 · 05-06　迁移保留，测试数据回滚（本课目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 170
+    messageMargin: 14
+    boxMargin: 12
+    width: 185
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant U as 你的终端<br/>services/api
+    participant K as Drizzle Kit<br/>本地文件
+    participant D as PostgreSQL<br/>Docker 容器
+    rect rgb(239,246,255)
+        U->>K: bunx drizzle-kit generate
+        K->>K: 将两张表的定义与旧快照对比
+        K-->>U: 新增 migration.sql 和 snapshot.json
+        Note over U,D: 先审查 SQL。此时数据库仍只有 users 业务表
+    end
+    rect rgb(235,249,243)
+        U->>K: bunx drizzle-kit migrate
+        K->>D: 应用待执行的通知表迁移
+        D-->>K: 建表成功，迁移记录增至 2 条
+        K-->>U: 迁移完成
+    end
+    Note over U,D: 切换到 infra，通过容器内的 psql 验证新表
+    rect rgb(255,247,231)
+        U->>D: BEGIN，开始独立的测试事务
+        U->>D: 尝试写入 A、A、B，重复键跳过
+        D-->>U: 返回 A 和 B，实际新增 2 行
+        U->>D: ROLLBACK，撤销测试写入
+        D-->>U: 回滚完成
+        U->>D: 查询本次练习的两条通知
+        D-->>U: 剩余 0 条，表和约束仍在
+    end
