@@ -1,4 +1,5 @@
-import { db } from "../lib/db";
+import { db } from "@huiyinli/db";
+
 import { publishComment } from "../lib/rabbitmq/producers/comment";
 import { getDemoUserIds } from "./helpers/get-demo-user-ids";
 
@@ -15,5 +16,5 @@ try {
   console.error("发布失败，请检查练习用户、数据库和 RabbitMQ 配置");
   process.exitCode = 1;
 } finally {
-  await db?.$client.close(); // 只关闭本次脚本的数据库连接池
+  await db?.$client.end(); // 只关闭本次脚本的数据库连接池
 }

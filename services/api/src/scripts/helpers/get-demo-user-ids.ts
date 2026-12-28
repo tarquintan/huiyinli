@@ -1,7 +1,6 @@
+import { db } from "@huiyinli/db";
+import { users } from "@huiyinli/db/schema";
 import { inArray } from "drizzle-orm";
-
-import { users } from "../../db/schema/users";
-import { db } from "../../lib/db";
 
 export async function getDemoUserIds() {
   if (!db) throw new Error("数据库未配置");
