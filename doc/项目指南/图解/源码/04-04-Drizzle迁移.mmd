@@ -18,8 +18,8 @@ config:
 ---
 
 flowchart TB
-    A("src/db/schema/users.ts<br/>导出的 users 表定义")
-    B("drizzle.config.ts<br/>读取路径与连接参数")
+    A("src/schema/index.ts<br/>首次建表时导出 users")
+    B("packages/db/drizzle.config.ts<br/>读取路径与连接参数")
     G("① bunx drizzle-kit generate<br/>对比表定义和上次快照")
     S("snapshot.json<br/>保留结构，供下次比较")
     Q("migration.sql<br/>本次要执行的 SQL")

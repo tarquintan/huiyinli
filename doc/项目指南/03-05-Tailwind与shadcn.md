@@ -8,6 +8,8 @@
 
 ![刷新按钮如何获得样式和请求状态](图解/03-共享按钮.png)
 
+[流程图源码](图解/源码/03-共享按钮.mmd)
+
 ## 2026-12-21 当前配置复查
 
 保留 base-nova、src/styles/globals.css 和 src/lib/utils.ts。UI 包已能解析 Base UI 和 Tailwind，构建产物含亮色和暗色的 --primary。

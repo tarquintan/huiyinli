@@ -2,6 +2,8 @@
 
 [项目目录](README.md) · [上一课，连接复用](04-12-Redis连接复用.md) · [Redis 容器](02-02-Docker-Compose与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
+> 本页保留首次启用密码的配置和示意图。当前项目还需要[会话权限](04-14-Redis会话.md)和[资料缓存权限](04-15-用户公开资料缓存.md)，请勿用本课的简化配置覆盖现有文件。
+
 ```text
 回音里社区/
 ├── infra/
@@ -18,13 +20,13 @@
 
 ## 1. 先看三个结果
 
-| 情况                          | 结果     | 含义                            |
-| ----------------------------- | -------- | ------------------------------- |
-| 不提供密码执行 `PING`         | `NOAUTH` | 服务端要求认证                  |
-| 密码正确后执行 `PING`         | `PONG`   | 认证成功，有权执行健康检查      |
-| 密码正确后执行 `GET demo:ttl` | `NOPERM` | 认证成功，当前用户没有 GET 权限 |
+| 情况                          | 结果     | 含义                               |
+| ----------------------------- | -------- | ---------------------------------- |
+| 不提供密码执行 `PING`         | `NOAUTH` | 服务端要求认证                     |
+| 密码正确后执行 `PING`         | `PONG`   | 认证成功，有权执行健康检查         |
+| 密码正确后执行 `GET demo:ttl` | `NOPERM` | 已认证，但没有读取这个练习键的权限 |
 
-认证确认客户端使用哪个账号，授权决定这个账号可以做什么。当前 Hono 只需要执行 PING，因此用 [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/) 把本地实例的 `default` 用户限制到这一项业务命令。此规则会影响该实例上的所有默认用户连接，包括之前练习用的 `redis-cli`。只应用于本项目的独立开发容器。后续迁移会话时，再为会话键增加必要权限。
+本课最初只向 `default` 用户开放 PING，后来又按键名授予会话和资料缓存权限。当前规则见[项目 Compose 配置](../../infra/compose.yaml)。复验时保留 `session:*` 和 `user:*` 的权限，使用本课的认证检查命令即可。详见 [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/)。
 
 ![Compose 健康检查和 Hono 分别认证，演示匿名请求、权限不足和密码错误](图解/04-13-Redis访问控制.png)
 
@@ -32,7 +34,7 @@
 
 ## 2. 在本地追加两个变量
 
-先在运行 API 的终端按 `Ctrl+C` 暂停开发进程。重启后，原来在内存中的登录状态会清空。打开已有的 [infra/.env](../../infra/.env)，保留 `POSTGRES_PASSWORD` 原行，只在下面追加这两行。该文件已被项目的 Git 忽略规则覆盖，其他设备上需自行创建。
+在 [infra 目录](../../infra/) 的本机 `.env` 中核对下方两个变量，保留已有的数据库和 RabbitMQ 设置。文件由 Git 忽略。修改配置后按第 5 节更新 Redis 并重启 API。当前版本把会话保存在 Redis，单独重启 API 不会删除有效会话。
 
 ```dotenv
 REDIS_PORT=6379
@@ -200,7 +202,7 @@ async function pingRedis(canRetry: boolean): Promise<boolean> {
 }
 ```
 
-配置缺失时只让 Redis 检查返回 503。旧连接失效仍然只为 PING 重试一次。认证失败时检查凭据，避免反复尝试。
+在本课最初的健康检查版本中，缺配置时 Redis 探测返回 503。当前 [runRedis](../../services/api/src/lib/redis.ts) 还服务于会话和资料缓存。各调用方分别决定是否允许重试，相关处理见 [04-14](04-14-Redis会话.md) 和 [04-15](04-15-用户公开资料缓存.md)。
 
 ## 5. 先验证 Redis，再启动 API
 

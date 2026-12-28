@@ -7,11 +7,11 @@ infra/
 └── compose.yaml  # 修改，保留 PostgreSQL，加入 Redis 服务和独立数据卷
 ```
 
-**2026-12-22 · 已完成**　项目 PostgreSQL 和 Redis 容器均为健康状态。Redis 8.12.2 已通过容器内连接与键过期验证。当前[登录会话](../../services/api/src/lib/session.ts)仍在 Hono 进程的 Map 中。
+**2026-12-22 · 已完成**　项目 PostgreSQL 和 Redis 容器均为健康状态。Redis 8.12.2 已通过容器内连接与键过期验证。当时会话还在 Hono 的 Map 中。自 [04-14](04-14-Redis会话.md) 起，项目改用 Redis 保存会话。
 
 **本课目标**　在容器里收到 `PONG`，再亲眼看到一个练习键从能读到值变成过期。练习键使用 `demo:ttl`，值为 `hello`。本次不使用任何真实登录数据。
 
-**后续课程提示**　本页保留首次启动时的配置。完成 [04-13 访问控制](04-13-Redis访问控制.md) 后，匿名 PING 会返回 `NOAUTH`，认证后的 GET 也会因权限受限而被拒绝。请按 04-13 的方法验证，保留已启用的访问控制。
+**当前配置**　下面的无认证示例仅供回顾。已有项目保留[完整 Compose 文件](../../infra/compose.yaml)，不要用本页片段覆盖。匿名 PING 会返回 `NOAUTH`，认证后访问 `demo:ttl` 仍会被拒绝。请按 [04-13](04-13-Redis访问控制.md) 验证认证，按 [04-14](04-14-Redis会话.md) 和 [04-15](04-15-用户公开资料缓存.md) 验证当前允许的键。
 
 ## 1. 修改现有 Compose 文件
 
@@ -123,6 +123,6 @@ TTL demo:ttl
 
 ## 4. 和登录会话有什么关系？
 
-现有的 [session.ts](../../services/api/src/lib/session.ts) 用 `expiresAt` 和 `Date.now()` 判断会话是否失效。练习里的 `EX 30` 让 Redis 负责这项工作。迁移时会沿用登录后固定一小时的规则，读取会话不延长有效期。退出登录时依然需要主动撤销当前会话。
+早期 Map 会话用 `Date.now()` 判断过期。[当前 session.ts](../../services/api/src/lib/session.ts) 在登录时用 `EXAT` 设置固定一小时的到期时间。读取不续期，退出时删除会话键，重启 API 不会清空 Redis 中仍有效的会话。
 
 **本课验收**　项目通过 `docker compose config --quiet`，Redis 已发布到 `127.0.0.1:6379`，命名卷挂载到 `/data`。在项目容器内执行 `PING` 返回 `PONG`。用独立临时键验证，写入后立即读到 `hello` 和 30 秒，31 秒后已读不到值且 `TTL` 为 `-2`。下一课[让本机 Hono 连接 Redis](04-11-Hono与Redis.md)，独立验证端口映射，之后再迁移会话。

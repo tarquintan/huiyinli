@@ -1,0 +1,41 @@
+---
+title: 回音里 · 04-24　直接从 @huiyinli/db 导入
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 34
+    rankSpacing: 46
+    padding: 15
+    diagramPadding: 21
+    wrappingWidth: 470
+---
+flowchart TB
+    A("Hono 健康检查<br/>GET /api/health/db")
+    B("Hono 业务路由<br/>注册、登录、用户资料")
+    S("独立脚本与消费者<br/>查询用户、保存通知")
+    E("@huiyinli/db · index.ts<br/>公共入口，只导出两个成员")
+    H("health.ts · checkDatabase()<br/>没有 db 时返回 false")
+    D("client.ts · db<br/>模块加载时调用一次内部工厂<br/>同一进程内复用 Drizzle 实例")
+    P[("PostgreSQL<br/>查询时使用 Postgres.js 连接池")]
+    A -->|导入 checkDatabase| E
+    B -->|导入 db| E
+    S -->|导入 db| E
+    E -->|导出检查函数| H
+    E -->|导出实例| D
+    H -->|从 ./client 导入 db| D
+    D -->|执行探测或业务 SQL| P
+    classDef entry fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef shared fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef layer fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef storage fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class A,B,S entry
+    class E shared
+    class D,H layer
+    class P storage

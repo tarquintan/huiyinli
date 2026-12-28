@@ -8,7 +8,7 @@ services/api/src/
     └── redis.ts  # 修改，复用可用连接，旧连接断开时为 PING 重试一次
 ```
 
-**2026-12-23 · 已完成**　项目的 [redis.ts](../../services/api/src/lib/redis.ts) 已复用客户端。连续两批请求复用了同一个连接，空闲后再请求也全部成功。原有 [HTTP 接口](../../services/api/src/index.ts) 和 [Map 会话](../../services/api/src/lib/session.ts) 保持不变。
+**2026-12-23 · 已完成**　当时连续两批请求复用了同一个连接，空闲后再请求也全部成功。本课保留接入认证前的客户端代码。当前 [redis.ts](../../services/api/src/lib/redis.ts) 还支持[认证](04-13-Redis访问控制.md)、[登录会话](04-14-Redis会话.md)和[公开资料缓存](04-15-用户公开资料缓存.md)。
 
 ## 1. 两次请求，几条连接？
 

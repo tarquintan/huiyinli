@@ -2,9 +2,11 @@
 
 [项目目录](README.md) · [前端架构](03-微前端与TanStack.md) · [开发进度](08-V1开发与验收.md)
 
-**本课目标**：首页 `/` 和状态页 `/health` 共用导航。切换页面时保留 QueryClient，状态页继续用现有 App 和 useHealth。已在 Shell 实现并验证。
+**本课目标**　首页 `/` 和状态页 `/health` 共用导航，切换页面时保留 QueryClient。下图是最初只有两个页面的练习。当前状态页使用 [HealthPage](../../apps/shell/src/components/health/health-page.tsx)，路由入口为 [_community/health/index.tsx](../../apps/shell/src/routes/_community/health/index.tsx)。请保留[现有的六页路由树](03-微前端与TanStack.md#当前-shell-与路径别名)。
 
 ![文件路由、公共布局和健康查询](图解/03-文件路由.png)
+
+[流程图源码](图解/源码/03-文件路由.mmd)
 
 ## 1. 在 apps/shell 安装依赖
 

@@ -17,7 +17,7 @@ config:
     wrappingWidth: 480
 ---
 flowchart TB
-    PKG("共享代码 · packages/db<br/>@huiyinli/db　createDatabase()<br/>后续迁入用户表与通知表")
+    PKG("共享代码 · packages/db<br/>@huiyinli/db · db 与 checkDatabase<br/>@huiyinli/db/schema · 用户表与通知表")
     API("Hono API 进程<br/>公开资料先查 Redis<br/>需要查库时复用 db")
     MQ("RabbitMQ 消费进程<br/>订阅前执行 SELECT 1<br/>探测成功后传入 db")
     CLI("业务脚本进程<br/>查询互动双方的用户 ID<br/>发布点赞或评论")

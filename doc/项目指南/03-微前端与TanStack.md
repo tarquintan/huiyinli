@@ -1,6 +1,6 @@
 # 03 回音里｜微前端与 TanStack 分工
 
-> 2026-12-19 更新：前两节记录初次学习的代码。目录重构后的路径和查询调用关系见下方「当前 Shell 与路径别名」。
+> **当前实现**　[Shell](../../apps/shell/package.json) 已接入 Router、Query、Jotai 和共享 UI。登录和注册页仍为占位页，Form、Table 和远程子应用留待后续。下方的 App 与 queries 示例记录初学时的步骤。已有项目请看[当前文件和请求流程](#当前-shell-与路径别名)。
 
 ## 把每个库用在合适的页面
 
@@ -24,11 +24,11 @@ React + Vite 作为基础，Tailwind CSS 和 shadcn/ui 负责外观。Table 提�
 bun add @tanstack/react-query
 ```
 
-在 main.tsx 顶层创建 QueryClient 实例，用 QueryClientProvider 包住 App。项目已将 HealthResponse 和 getHealth 放在 src/api/health.ts。App.tsx 和 ServerTime 通过 useHealth 读取同一份健康状态。
+第一次练习在 `main.tsx` 顶层创建 QueryClient，并在 `src/api/health.ts` 定义请求。当前实例位于 [lib/query-client.ts](../../apps/shell/src/lib/query-client.ts)，请求位于 [records.ts](../../apps/shell/src/request/health/records.ts)。
 
 ## 第二次练习：两个组件共用一次健康检查
 
-已在 apps/shell/src/queries/health.ts 集中管理查询键、选项和 Hook，未新增依赖。后续有带参数的接口时，才需要把参数也放入键中。
+第二次练习曾将查询逻辑集中到 `queries/health.ts`。现已分为 [query-keys.ts](../../apps/shell/src/request/health/query-keys.ts)、[查询选项](../../apps/shell/src/request/health/index.ts)和 [use-health.ts](../../apps/shell/src/hooks/use-health.ts)。
 
 ```ts
 import { queryOptions, useQuery } from "@tanstack/react-query";
@@ -97,9 +97,11 @@ function ServerTime() {
 
 ### 当前 Shell 与路径别名
 
-现有 12 个组件已归入 auth、core、health、home、settings。应用入口由 components/providers/app-providers.tsx 组合 Provider。旧的 pages、layouts、api、queries 已移除。路由结构使用目录入口，六个公开 URL 保持不变。
+[业务组件](../../apps/shell/src/components/) 分为 auth、core、health、home、settings 和 providers。[AppProviders](../../apps/shell/src/components/providers/app-providers.tsx) 组合全局 Provider。原来的 pages、layouts、api、queries 已移除，路由仍有六个页面。
 
 ![健康检查的目录与调用关系](图解/03-健康检查调用.png)
+
+[流程图源码](图解/源码/03-健康检查调用.mmd)
 
 在 apps/shell 下，Vite 的 resolve.alias 用 fileURLToPath 和 import.meta.url 解析 src 的绝对路径。tsconfig.app.json 与 tsconfig.json 用 paths 将 `@/*` 映射到 `./src/*`。导入本应用模块时写成：
 
@@ -108,7 +110,7 @@ import { useHealth } from "@/hooks/use-health"; // 健康检查 Hook
 import { healthOptions } from "@/request/health"; // 复用查询配置
 ```
 
-该别名仅属于 Shell。未来公共组件通过工作区包名 @huiyinli/ui 引用。生成文件 routeTree.gen.ts 由插件维护，保留其中的相对导入。
+`@/` 只解析 Shell 内部文件。共享组件通过 [@huiyinli/ui](../../packages/ui/package.json) 的子路径导入。插件生成的 [routeTree.gen.ts](../../apps/shell/src/routeTree.gen.ts) 保留相对导入。
 
 参考 [Vite resolve.alias](https://vite.dev/config/shared-options#resolve-alias) · [TypeScript paths](https://www.typescriptlang.org/tsconfig/paths.html)
 
@@ -341,7 +343,7 @@ packages/ui/
 
 参考 [shadcn Monorepo](https://ui.shadcn.com/docs/monorepo) · [主题](https://ui.shadcn.com/docs/theming)
 
-## 页面归属
+## 页面归属（拆分计划）
 
 | 路由                         | 应用    | 页面                 |
 | ---------------------------- | ------- | -------------------- |

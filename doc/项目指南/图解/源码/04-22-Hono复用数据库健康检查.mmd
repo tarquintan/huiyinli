@@ -1,0 +1,56 @@
+---
+title: 回音里 · 04-22　Hono 复用数据库包的健康检查
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    noteBkgColor: '#FFFFFF'
+    noteBorderColor: '#B9CBE4'
+    noteTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 22
+    diagramMarginY: 22
+    actorMargin: 68
+    messageMargin: 14
+    boxMargin: 10
+    width: 155
+    height: 44
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant R as Hono 路由<br/>GET /api/health/db
+    participant H as API · lib/db.ts<br/>checkDatabase()
+    participant D as @huiyinli/db<br/>client.ts 与 health.ts
+    participant P as Docker<br/>PostgreSQL
+    R->>H: 等待检查结果
+    rect rgb(235,244,255)
+        opt 尚未创建 healthDb
+            H->>D: createDatabase()
+            D-->>H: 成功则保存实例，失败则抛错
+        end
+    end
+    alt 初始化失败
+        H-->>R: false，返回 503
+        Note over R,P: 本次跳过查询，下次请求可以重新尝试创建
+    else 已取得 healthDb
+        H->>D: checkDbHealth(healthDb)
+        Note over H,D: checkDbHealth 是包内 checkDatabase 的导入别名
+        D->>P: 每次检查执行 SELECT 1 AS ok
+        alt 返回数字 1
+            P-->>D: 返回一行
+            D-->>H: true
+            H-->>R: true，返回 200
+        else 查询失败或结果异常
+            D-->>H: false，异常时只记录错误码
+            H-->>R: false，返回 503
+        end
+    end

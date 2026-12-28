@@ -2,6 +2,8 @@
 
 [项目目录](README.md) · [上一课：共享按钮](03-05-Tailwind与shadcn.md) · [V1 进度](08-V1开发与验收.md)
 
+> 本课先实现基本切换和偏好持久化，第一张图记录当时的分工。当前仓库已使用 [03-07 的派生 Atom](03-07-Jotai派生Atom与媒体查询.md)，保留现有 Provider 即可。
+
 **进度**　2026-12-21，原项目主题功能已通过第 7 节的验收。浅色、深色、跟随系统、刷新恢复、同源标签页同步及首屏初始化均已验证。[ISSUE-002](10-开发问题记录.md) 的格式问题已通过复验。
 
 ## 1. 先分清用户选择和页面配色
@@ -15,6 +17,8 @@
 | 跟随系统 | system     | 浅色       | 深色       |
 
 ![主题偏好与实际配色的关系](图解/03-Jotai主题.png)
+
+[流程图源码](图解/源码/03-Jotai主题.mmd)
 
 ### 安装
 
@@ -315,6 +319,8 @@ apps/shell/
 
 ![首屏主题的读取和应用顺序](图解/03-首屏主题.png)
 
+[时序图源码](图解/源码/03-首屏主题.mmd)
+
 ### 只在 index.html 加一段普通脚本
 
 按 [Tailwind 深色模式指南](https://tailwindcss.com/docs/dark-mode)，在 `apps/shell/index.html` 的 `<title>shell</title>` 后、`</head>` 前手动插入下面的代码。保留原有标签和 body 内的模块入口。使用同步的普通内联脚本，省略 type="module"、async 和 defer，让浏览器解析到这里就执行。
@@ -356,7 +362,7 @@ apps/shell/
 </script>
 ```
 
-这段代码只读一次偏好，随后由 ThemeProvider 接管系统监听和后续切换。Jotai 保存的是 JSON 字符串，要用 JSON.parse 还原后再和 dark 比较。手动选择优先于系统，缺失、无效或不可读时跟随系统。不要在这里调用 setItem，也不要再注册一份 change 监听。未来修改存储键时记得同步更新两处。
+这段代码只读一次偏好，在最初版本中，随后由 ThemeProvider 接管监听。现在由[公共媒体查询 Atom](03-07-Jotai派生Atom与媒体查询.md)监听系统偏好，ThemeProvider 同步实际配色。Jotai 保存的是 JSON 字符串，要用 JSON.parse 还原后再和 dark 比较。手动选择优先于系统，缺失、无效或不可读时跟随系统。不要在这里调用 setItem，也不要再注册一份 change 监听。未来修改存储键时记得同步更新两处。
 
 ### 做一次慢加载对照
 

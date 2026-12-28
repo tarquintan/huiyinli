@@ -27,7 +27,7 @@ infra/
 
 ## 2. 先填本机账号
 
-手动打开本机已有的 [infra/.env](../../infra/.env)，在末尾追加两行。保留原来的数据库与 Redis 变量。这个文件由 Git 忽略，其他人克隆仓库后需要自己在 [infra 目录](../../infra/) 创建并填写。
+在 [infra 目录](../../infra/) 的本机 `.env` 中填写下面两个变量，保留已有的数据库与 Redis 变量。这个文件由 Git 忽略，换设备后需要自行创建和填写。
 
 ```dotenv
 RABBITMQ_DEFAULT_USER=huiyinli

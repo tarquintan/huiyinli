@@ -9,7 +9,7 @@ services/api/src/
 └── index.ts       # 修改，注册 GET /api/health/redis
 ```
 
-**2026-12-23 · 已完成**　原项目已接入 Redis 健康检查，三个健康接口均返回 200。[session.ts](../../services/api/src/lib/session.ts) 仍使用内存会话。
+**2026-12-23 · 已完成**　首次连接 Redis 时，三个健康接口均返回 200，会话仍在内存中。下方一次性连接示例用于回顾。当前 [Redis 客户端](../../services/api/src/lib/redis.ts) 复用认证连接，[会话模块](../../services/api/src/lib/session.ts) 已接入 Redis。
 
 ## 1. 上一课已经收到 PONG，这次还要检查什么？
 
@@ -56,9 +56,9 @@ export async function checkRedis(): Promise<boolean> {
 打开 [services/api/src/index.ts](../../services/api/src/index.ts)。导入 `checkRedis`，把新路由放在数据库健康检查下方。沿用项目的顶层 `success` 和 `status` 字段，通过 [c.json()](https://hono.dev/docs/api/context#json) 指定状态码。
 
 ```ts
+import { checkDatabase } from "@huiyinli/db"; // 引入数据库检查函数
 import { Hono } from "hono";
 
-import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
 import { checkRedis } from "./lib/redis"; // 引入 Redis 检查函数
 import { fail } from "./lib/response"; // 统一返回业务错误
 import { authRoutes } from "./routes/auth"; // 引入认证路由模块

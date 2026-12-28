@@ -35,14 +35,14 @@ sequenceDiagram
     participant R as Docker · Redis
     participant C as 容器内 · redis-cli
     Note over A,C: 同一份 infra/.env 分别供 Bun 和 Docker Compose 读取
-    Note over R: 启动时设置 default 的密码<br/>只放行 PING
+    Note over R: 启动时设置 default 的密码<br/>本课只放行 PING
     rect rgb(247, 251, 255)
         C->>R: 未认证，直接 PING
         R-->>C: NOAUTH · 需要认证
         C->>R: 提交正确密码，发送 PING
         R-->>C: PONG · 健康检查通过
         C->>R: 已认证，尝试 GET demo:ttl
-        R-->>C: NOPERM · 没有 GET 权限
+        R-->>C: NOPERM · 无权读取此键
     end
     rect rgb(245, 252, 248)
         Note over A,R: GET /api/health/redis
@@ -56,3 +56,4 @@ sequenceDiagram
         end
     end
     Note over A,R: 未配置密码时，API 直接返回 503，不发起匿名连接
+    Note over A,C: 04-14 和 04-15 增加会话与公开资料权限，仍不允许读取 demo:ttl

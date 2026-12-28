@@ -5,10 +5,9 @@
 **本课进度**　已完成。表定义和类型已验证，目录已更正为 `schema`，见 [ISSUE-022](10-开发问题记录.md)。
 
 ```text
-services/api/src/
-└── db/
-    └── schema/
-        └── users.ts  # 新增，定义用户表、查询类型和写入类型
+packages/db/src/
+└── schema/
+    └── users.ts  # 新增，定义用户表、查询类型和写入类型
 ```
 
 **本课目标**　用 TypeScript 描述用户表，能判断注册时后端必须提供哪些字段，哪些字段可以省略，哪些字段能公开。保存 `users.ts` 只会定义结构。后续课程才会生成并执行建表迁移。
@@ -17,15 +16,15 @@ services/api/src/
 
 小明用 `xiaoming` 注册，社区昵称叫「小明」。另一个人可以用 `xiaoming_2` 注册，昵称也叫「小明」。登录靠唯一的 `username` 区分账号，动态、点赞和通知用稳定的 `id` 关联用户。昵称以后可以修改。
 
-本课的 [Drizzle Schema](https://orm.drizzle.team/docs/sql-schema-declaration) 用 TypeScript 声明表名、列、约束和默认值。`src/lib/db.ts` 管理连接与查询，`src/db/schema/users.ts` 只导出表和类型。定义这张表无需导入连接，也无需修改 `db.ts`。
+本课的 [Drizzle Schema](https://orm.drizzle.team/docs/sql-schema-declaration) 用 TypeScript 声明表名、列、约束和默认值。[client.ts](../../packages/db/src/client.ts) 管理连接，[users.ts](../../packages/db/src/schema/users.ts) 只导出表和类型。定义表无需创建连接。
 
 ![users 表的八个字段按必填、可选和默认值分组，登录检查和公开资料分别读取所需的列](图解/04-03-users用户表.png)
 
 [Mermaid 源码](图解/源码/04-03-users用户表.mmd)
 
-## 2. 完整文件 services/api/src/db/schema/users.ts
+## 2. 完整文件 packages/db/src/schema/users.ts
 
-在 `services/api/src/` 下依次新建 `db/` 和 `schema/`，再创建 `users.ts`。本项目采用 TypeScript 驼峰属性和 PostgreSQL 下划线列名，例如 `avatarUrl` 对应 `avatar_url`。
+[04-25](04-25-Schema子路径导出.md) 已将本表迁入数据库包。当前从 `@huiyinli/db/schema` 导入 `users`。本项目采用 TypeScript 驼峰属性和 PostgreSQL 下划线列名，例如 `avatarUrl` 对应 `avatar_url`。
 
 ```ts
 import { pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";

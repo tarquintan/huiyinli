@@ -2,7 +2,7 @@
 
 ## 先验证数据库连接
 
-完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，按 [Hono 连接 PostgreSQL](04-01-Hono与PostgreSQL.md) 用 Bun.SQL 执行第一条查询。业务查询继续复用 [Bun.SQL 客户端](04-02-Drizzle与BunSQL.md)。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，可回顾[第一次连接](04-01-Hono与PostgreSQL.md)和[早期的 Bun.SQL 客户端](04-02-Drizzle与BunSQL.md)。当前项目使用 [数据库包导出的 Postgres.js 实例](04-24-数据库包的公共入口.md)。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
 
 第一张业务表从 [users 用户表设计](04-03-users用户表.md) 开始。登录名唯一，社区昵称可以重复。公开资料只选择用户 ID、昵称、头像和简介。密码哈希仅用于后端校验，不能进入响应或 Redis 公开资料缓存。
 
@@ -16,19 +16,19 @@
 
 [Redis 访问控制](04-13-Redis访问控制.md)已启用。[Compose 配置](../../infra/compose.yaml) 保留 PING 权限，为 `session:*` 开放 GET、SET、DEL 和 TTL，为 `user:*` 单独开放 HMGET、HSETEX、HTTL 和 DEL。浏览器 Cookie 中的 `sessionId` 经摘要处理生成 `sessionKey`，Redis 保存对应的 `userId`。详见 [Redis 会话](04-14-Redis会话.md)。
 
-## 数据库访问设计草案
+## 数据库访问与连接释放
 
-新包的 [index.ts](../../packages/db/src/index.ts) 已通过只读探测，[04-18 从 API 导入数据库工厂](04-18-数据库工厂与getDb.md) 已验证返回 `function`。[04-19 数据库包首次查询](04-19-数据库包首次查询.md) 由助手在 API 工作区的终端执行一条只读查询，无需创建验证文件。完整流程见[首次取库与建立连接的区别](图解/04-18-数据库工厂与取库.png)。
+早期的 [04-18 包名导入](04-18-数据库工厂与getDb.md)和 [04-19 首次查询](04-19-数据库包首次查询.md) 用导出的工厂练习创建实例。当前版本已把工厂收回包内，业务模块只需导入实例。
 
-[04-20 Hono 数据库健康检查](04-20-Hono数据库健康检查.md) 已接入新包。只在首次检查时创建 `healthDb`，以后每次都执行 SQL。见[健康检查时序图](图解/04-20-Hono数据库健康检查.png)。
+[04-20](04-20-Hono数据库健康检查.md) 先单独接入数据库健康检查。[04-21](04-21-数据库包拆分.md) 拆出 `createDatabase()` 和 `checkDatabase(db)`，[04-22](04-22-Hono复用数据库健康检查.md) 让 Hono 的无参检查函数调用包内实现。
 
-[04-21 数据库包拆分](04-21-数据库包拆分.md) 已完成。数据库包公开 `createDatabase()` 和 `checkDatabase(db)`，Hono 当前仍自行执行探测 SQL。
+[04-23 统一数据库连接](04-23-统一数据库连接.md) 移除旧驱动和 `healthDb`。[04-24 数据库包的公共入口](04-24-数据库包的公共入口.md) 进一步删除 API 的 `lib/db.ts`。Hono 直接从 `@huiyinli/db` 导入无参 `checkDatabase()`，业务查询从同一包导入 `db`。短脚本在 `finally` 中释放自己的连接池，消费者在 RabbitMQ 连接关闭时释放。见[当前依赖关系](图解/04-24-数据库包的公共入口.png)和[消费中途停止](图解/04-23-消费中途停止.png)。
 
-[04-17 独立数据库包与 Postgres.js](04-17-数据库访问与连接池管理.md) 计划将连接管理、表定义和两份迁移历史移入 `packages/db`。Hono 将在服务入口创建并复用 `db`，消费者和脚本把非空的 `db` 传给业务函数。参见[数据库包与进程](图解/04-17-数据库包与进程.png)和[消费者关闭顺序](图解/04-17-消费者与数据库连接池.png)。其他业务仍由 Bun.SQL 驱动，继续使用原来的迁移目录和命令。
+[04-25 Schema 子路径导出](04-25-Schema子路径导出.md) 已将两张表和四个读写类型集中到 [packages/db/src/schema](../../packages/db/src/schema/index.ts)。单独导入 `@huiyinli/db/schema` 不会创建数据库客户端。[Drizzle Kit 配置](../../packages/db/drizzle.config.ts)和[迁移历史](../../packages/db/drizzle/)也已迁入数据库包。迁移命令在 `packages/db` 运行，API 开发命令仍在 `services/api` 运行。
 
-## 服务边界
+## 服务边界（拆分目标）
 
-网关对外提供下列接口。Hono 处理请求，Zod 校验输入，Drizzle 访问 PostgreSQL。第一版共用一个库，每个服务只修改自己负责的表。
+当前 [Hono 入口](../../services/api/src/index.ts) 注册健康检查、认证和用户路由。已实现 `POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/logout`、`GET /api/users/:id`，以及 `GET` 和 `PATCH /api/users/me`。互动通知由消费者写入数据库，通知查询接口尚未接入。下表列出规划中的服务和路由。
 
 | 服务 | 接口示例                                                                | 表与约束                                                   |
 | ---- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
@@ -46,6 +46,8 @@
 
 ![缓存未命中时的时序](图解/04.png)
 
+[时序图源码](图解/源码/04.mmd)
+
 **当前实现**　[用户公开资料旁路缓存](04-15-用户公开资料缓存.md) 已接入 [GET /api/users/:id](../../services/api/src/routes/users.ts)。[缓存模块](../../services/api/src/lib/user-profile-cache.ts) 用 Hash 保存昵称、头像和简介，`HMGET` 读取，`HSETEX` 写入并设置一小时的字段有效期，`HTTL` 查看剩余秒数。通过响应头 `X-Profile-Cache` 区分命中（HIT）、未命中（MISS）和缓存读写失败（BYPASS）。见[公开资料查询时序图](图解/04-15-用户公开资料缓存.png)。
 
 Redis 暂不可用时，公开资料可回源到数据库。`GET /api/users/me` 仍需先验证会话，再查 PostgreSQL 确认账号存在。直接用 SQL 更新或删除账号会绕过接口的缓存清理，公开接口可能暂时读到旧值。
@@ -61,7 +63,7 @@ Redis 暂不可用时，公开资料可回源到数据库。`GET /api/users/me` 
 | unread:{userId} | String | 可选，通知变动时删除，未命中时按数据库重算      |
 | chat:recent     | List   | 可选，保留最近 100 条，完整历史从数据库查       |
 
-## 每日热榜
+## 每日热榜（未开始）
 
 约定一天按项目配置的统一时区切分。浏览 +1，首次点赞 +5，评论 +10。取消当天点的赞减 5，取消历史点赞不影响今天。V1 将浏览分视作近似统计。数据库中成功新增点赞记录后才计分和发事件。
 

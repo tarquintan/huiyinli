@@ -2,6 +2,8 @@
 
 [项目目录](README.md) · [工程与工具](02-工程与工具.md) · [数据库与业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
+> **复习已有项目**　以下是只启动 PostgreSQL 时的第一版配置。[当前 compose.yaml](../../infra/compose.yaml) 还包含 Redis 和 RabbitMQ。新克隆的仓库先按[变量清单](README.md#运行当前仓库)填写 `infra/.env`，保留完整 Compose 配置，从第 3 节开始验证。
+
 ```text
 回音里社区/
 └── infra/

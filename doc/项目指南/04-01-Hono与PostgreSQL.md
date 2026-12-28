@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，容器内查库](02-01-Docker-Compose与PostgreSQL.md) · [业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
-**本课改动**　下面三个文件已在项目中实现。容器和前端沿用现有配置。
+**历史步骤。** 下面保留首次接入 Bun.SQL 时的文件和代码。当前项目已删除 API 的 `lib/db.ts`，请按 [04-24](04-24-数据库包的公共入口.md) 从 `@huiyinli/db` 导入。
 
 ```text
 services/api/
@@ -140,13 +140,13 @@ bun run dev
 
 ### 容器健康但数据库接口返回 503
 
-容器内的存活检查和本机 Hono 通过映射端口进行的密码认证是两项检查。当前 [db.ts](../../services/api/src/lib/db.ts) 只读取外层错误的 `code`，Drizzle 包装错误时可能显示 `UNKNOWN`。本次底层 `error.cause.errno` 是 [28P01，密码无效](https://www.postgresql.org/docs/17/errcodes-appendix.html)。排查时只看错误码，不打印连接参数或完整错误对象。
+容器内的存活检查和本机 Hono 通过映射端口进行的密码认证是两项检查。当时的 `db.ts` 只读取外层错误的 `code`，Drizzle 包装错误时可能显示 `UNKNOWN`。本次底层 `error.cause.errno` 是 [28P01，密码无效](https://www.postgresql.org/docs/17/errcodes-appendix.html)。排查时只看错误码，不打印连接参数或完整错误对象。
 
 [PostgreSQL 官方镜像](https://hub.docker.com/_/postgres)在初始化空数据目录时使用数据库密码变量。要给已有角色换密码，需同步修改数据库和 API 的连接配置。无需删除数据卷或重建容器。
 
 1. 在 [infra/](../../infra/) 执行 `docker compose exec postgres psql -U huiyinli -d huiyinli`。
 2. 看到 `huiyinli=#` 后输入 [`\password huiyinli`](https://www.postgresql.org/docs/17/app-psql.html)，按提示输入两次新密码。输入会隐藏，不要将密码直接写在命令中。完成后输入 `\q` 退出。
-3. 在 [infra/.env](../../infra/.env) 核对 `POSTGRES_PASSWORD` 与刚才输入的密码一致。建议给数据库单独生成一个密码，保持 Redis 配置不变。其他使用同一数据库角色的客户端也需更新。
+3. 在 [infra 目录](../../infra/)的 `.env` 中 核对 `POSTGRES_PASSWORD` 与刚才输入的密码一致。建议给数据库单独生成一个密码，保持 Redis 配置不变。其他使用同一数据库角色的客户端也需更新。
 4. 在 [services/api/](../../services/api/) 停掉旧进程后执行 `bun run dev`，重新检查应用、数据库和 Redis 三个健康接口是否均为 200。
 
 ## 6. 验收记录

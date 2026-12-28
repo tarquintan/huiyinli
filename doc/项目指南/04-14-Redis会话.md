@@ -2,6 +2,8 @@
 
 [项目目录](README.md) · [上一课，Redis 访问控制](04-13-Redis访问控制.md) · [内存会话](04-10-登录与会话.md) · [V1 进度](08-V1开发与验收.md)
 
+> 下方是由 Map 迁入 Redis 时的版本。当前[容器配置](../../infra/compose.yaml)还包含 RabbitMQ 和公开资料缓存权限。已有环境请保留这些设置，当前资料路由见 [04-16](04-16-修改本人资料与缓存失效.md)。
+
 ```text
 回音里社区/
 ├── infra/
@@ -38,7 +40,7 @@
 
 ## 2. 先给会话键授权
 
-在运行 API 的终端按 `Ctrl+C`。原 Map 中的会话会随进程退出而消失，接入后需要重新登录一次。当前 Redis 只允许 PING。修改 [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/) 后，`~session:*` 限定可访问的键，`+get +set +del` 用于会话操作，`+ttl` 用于练习观察剩余时间。不要开放所有键。
+在运行 API 的终端按 `Ctrl+C`。原 Map 中的会话会随进程退出而消失，接入后需要重新登录一次。本课开始前 Redis 只允许 PING。修改 [Redis ACL](https://redis.io/docs/latest/operate/oss_and_stack/management/security/acl/) 后，`~session:*` 限定可访问的键，`+get +set +del` 用于会话操作，`+ttl` 用于练习观察剩余时间。不要开放所有键。
 
 打开 [infra/compose.yaml](../../infra/compose.yaml)。
 
@@ -318,13 +320,13 @@ export async function getSessionUserId(c: Context) {
 打开 [services/api/src/routes/auth.ts](../../services/api/src/routes/auth.ts)。
 
 ```ts
+import { db } from "@huiyinli/db";
+import { users } from "@huiyinli/db/schema";
 import { eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 
-import { users } from "../db/schema/users";
-import { db } from "../lib/db";
 import { fail, ok } from "../lib/response";
 import { endSession, startSession } from "../lib/session";
 
@@ -444,12 +446,12 @@ authRoutes.post("/logout", authBodyLimit, async (c) => {
 打开 [services/api/src/routes/users.ts](../../services/api/src/routes/users.ts)。
 
 ```ts
+import { db } from "@huiyinli/db";
+import { users } from "@huiyinli/db/schema";
 import { eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 
-import { users } from "../db/schema/users";
-import { db } from "../lib/db";
 import { fail, ok } from "../lib/response";
 import { endSession, getSessionUserId } from "../lib/session";
 

@@ -1,0 +1,47 @@
+---
+title: 回音里 · 04-23　一个进程复用一个 db
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 26
+    rankSpacing: 42
+    padding: 14
+    diagramPadding: 24
+    wrappingWidth: 480
+---
+flowchart TB
+    Entry("services/api/src/lib/db.ts<br/>各进程首次导入时调用一次 createDatabase()")
+    Health("Hono · 数据库健康检查<br/>checkDbHealth(db)")
+    Biz("Hono · 业务查询<br/>注册、登录、资料")
+    Short("一次性脚本<br/>用户练习或发布消息")
+    Long("常驻消费者<br/>保存点赞或评论通知")
+    API("API 的 db · 共用一个连接池<br/>请求结束后保留")
+    Script("脚本自己的 db<br/>finally 中等待 end()")
+    Worker("消费者自己的 db<br/>RabbitMQ 断开时调用 end()")
+    PG[("PostgreSQL · huiyinli<br/>users 与 notifications")]
+    Entry -.-> Health
+    Entry -.-> Biz
+    Entry -.-> Short
+    Entry -.-> Long
+    Health --> API
+    Biz --> API
+    Short --> Script
+    Long --> Worker
+    API --> PG
+    Script --> PG
+    Worker --> PG
+    classDef shared fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef entry fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef pool fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef storage fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class Entry shared
+    class Health,Biz,Short,Long entry
+    class API,Script,Worker pool
+    class PG storage

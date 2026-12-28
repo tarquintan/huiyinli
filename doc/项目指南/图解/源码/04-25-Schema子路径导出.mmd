@@ -1,0 +1,43 @@
+---
+title: 回音里 · 04-25　数据库连接与表定义分开导入
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 36
+    rankSpacing: 44
+    padding: 15
+    diagramPadding: 21
+    wrappingWidth: 460
+---
+flowchart TB
+    A("Hono、通知写入和练习脚本<br/>services/api/src")
+    K("Drizzle Kit<br/>packages/db/drizzle.config.ts")
+    M("packages/db/drizzle/<br/>两份迁移 SQL 与快照")
+    R("@huiyinli/db<br/>src/index.ts")
+    S("@huiyinli/db/schema<br/>src/schema/index.ts")
+    C("client.ts 与 health.ts<br/>db · checkDatabase()")
+    N("notifications.ts<br/>notifications<br/>NotificationRow · NewNotification")
+    U("users.ts<br/>users<br/>UserRow · NewUser")
+    A -->|需要数据库实例| R
+    A -->|需要表或类型| S
+    K -->|schema · 读取表定义| S
+    K -->|out · 对照已有快照| M
+    R -->|导出| C
+    S -->|导出| N
+    S -->|导出| U
+    N -.->|两个外键都引用 users.id| U
+    classDef app fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef entry fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef client fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef schema fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class A,K app
+    class R,S entry
+    class C client
+    class U,N,M schema

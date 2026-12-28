@@ -1,0 +1,63 @@
+---
+title: 回音里 · 04-23　通知还在写入时停止消费者
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    noteBkgColor: '#FFFFFF'
+    noteBorderColor: '#B9CBE4'
+    noteTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 22
+    diagramMarginY: 22
+    actorMargin: 75
+    messageMargin: 14
+    boxMargin: 10
+    width: 157
+    height: 44
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant Q as RabbitMQ
+    participant C as 互动消费者
+    participant D as Postgres.js 连接池
+    participant P as PostgreSQL
+    Q->>C: 投递互动事件，等待 ACK
+    C->>D: 等待 saveNotification(event)
+    D->>P: INSERT，重复则跳过
+    alt 正常写入或确认重复
+        P-->>D: 返回新增行或空结果
+        D-->>C: 通知 ID 或 null
+        C->>Q: ACK，保留连接池
+    else 写入失败
+        P-->>D: 返回错误
+        D-->>C: 写入失败
+        C->>Q: 关闭连接，不发 ACK
+        C->>D: 连接关闭时调用 end()
+        Note over Q,C: 消息回到队列，等待下次投递
+    else 写入等待锁时按 Ctrl+C
+        rect rgb(255,246,224)
+            C->>Q: 停止消费并关闭连接
+            Q-->>C: 连接已关闭，未确认消息回队
+            C->>D: 调用 end()，等待已发出的 SQL
+            Note over D,P: 表锁释放后，原查询继续执行
+            P-->>D: 写入完成，连接池随后关闭
+            D-->>C: 已停止，跳过 ACK
+        end
+        Note over Q,P: 重新启动消费者，新进程使用自己的连接池
+        Q->>C: 重投同一个 eventId
+        C->>D: 再次尝试保存
+        D->>P: 按接收者和事件 ID 去重
+        P-->>D: 已有记录，未新增
+        D-->>C: 返回 null
+        C->>Q: ACK，通知仍只有一条
+    end
