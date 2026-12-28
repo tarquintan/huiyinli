@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { db } from "../../db";
 import { connectRabbitMQ, prepareInteractionRoutes, queueName } from "../connection";
 import { handleComment } from "../handlers/comment";
 import { handleLike } from "../handlers/like";
@@ -17,8 +18,20 @@ const interactionSchema = z.discriminatedUnion(
 
 export async function consumeInteractions() {
   const connection = await connectRabbitMQ();
+  let stopping = false; // 标记消费者是否正在停止
+
+  // 该消费者独立运行，连接结束时再关闭本进程的数据库连接池
+  connection.once("close", () => {
+    stopping = true;
+    void db?.$client.close().catch(() => {
+      process.exitCode = 1;
+    });
+  });
 
   function stop() {
+    if (stopping) return;
+    stopping = true;
+
     void connection.close().catch(() => {
       process.exitCode = 1;
     });
@@ -31,7 +44,9 @@ export async function consumeInteractions() {
 
     await channel.consume(
       queueName,
-      (message) => {
+      async (message) => {
+        if (stopping) return;
+
         if (!message) {
           console.error("RabbitMQ 已取消订阅");
           stop();
@@ -47,10 +62,15 @@ export async function consumeInteractions() {
           console.log("redelivered =", message.fields.redelivered); // 本次是否为重新投递
 
           // 同一订阅接收两类事件，等待对应的处理函数成功后再确认
-          if (event.type === likeRoutingKey) {
-            handleLike(event);
+          const notificationId =
+            event.type === likeRoutingKey ? await handleLike(event) : await handleComment(event);
+
+          if (stopping) return; // 写入期间若已断开，留给下一次投递去重
+
+          if (notificationId) {
+            console.log("通知已入库", notificationId);
           } else {
-            handleComment(event);
+            console.log("重复事件，跳过写入", event.eventId);
           }
 
           // 仅用于本课练习，跳过 ACK 并保持连接，方便观察 Unacked
@@ -59,7 +79,8 @@ export async function consumeInteractions() {
             return;
           }
 
-          channel.ack(message); // 本课处理到打印为止，后续改为通知入库成功后确认
+          // 本课处理到打印为止，后续改为通知入库成功后确认（05-03 原注）
+          channel.ack(message); // 现在等写入成功或确认重复之后再 ACK
         } catch {
           console.error("处理失败，停止消费并保留未确认消息");
           process.exitCode = 1;
