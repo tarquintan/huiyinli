@@ -1,5 +1,5 @@
 ---
-title: 回音里 · 05-07 上　发出点赞或评论之前，先找对两个人（练习目标）
+title: 回音里 · 05-07 上　发布前查询两个用户的 UUID
 config:
   theme: base
   themeVariables:
@@ -34,7 +34,7 @@ sequenceDiagram
     participant S as 发布脚本<br/>点赞或评论
     participant D as PostgreSQL<br/>users
     participant Q as RabbitMQ<br/>互动队列
-    participant C as 当前消费者<br/>打印并确认
+    participant C as 上半课消费者<br/>打印并确认
     S->>D: 按两个用户名查询
     Note over S,D: 等待查询，只取 username 和 id
     alt 找到小红与小明
@@ -53,4 +53,4 @@ sequenceDiagram
         Note over S,D: 停止本次发布，检查练习账号和数据库
     end
     end
-    Note over S,C: 这一步只查询 users。下一步再写入 notifications
+    Note over S,C: 上半课展示用户查询。当前消费者已在下半课接入通知写入

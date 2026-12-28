@@ -1,5 +1,5 @@
 ---
-title: 回音里 · 05-07 下　写入通知后，什么时候可以 ACK？（练习目标）
+title: 回音里 · 05-07 下　通知入库与手动 ACK
 config:
   theme: base
   themeVariables:
@@ -39,16 +39,16 @@ sequenceDiagram
     C->>C: 校验事件及路由键
     C->>H: await 调用匹配的处理函数
     H->>D: 写入通知，指定冲突键
-    Note over C,D: 消费者等待数据库结果。去重键为 receiver_id 和 event_id
+    Note over C,D: 等待数据库期间，Unacked = 1。去重键为 receiver_id 和 event_id
     alt 第一次写入成功
     rect rgb(235,249,243)
-        D-->>H: 返回新增通知的 ID
+        D-->>H: 提交成功，返回通知 ID
         H-->>C: notificationId
         C->>Q: ACK
     end
     else 已经保存了这一条通知
     rect rgb(239,246,255)
-        D-->>H: 跳过重复写入，返回空数组
+        D-->>H: 同一人、同一事件，跳过写入
         H-->>C: null
         C->>Q: ACK
     end
@@ -60,4 +60,4 @@ sequenceDiagram
         Note over Q,C: 未确认消息回队，修复后再启动
     end
     end
-    Note over Q,D: 正常模式如上。练习开关可以在发送 ACK 前暂停，观察重投
+    Note over Q,D: 开启 DEMO_PAUSE_BEFORE_ACK=1 时，两条成功路径都在 ACK 前暂停
