@@ -1,7 +1,6 @@
+import { db } from "@huiyinli/db";
+import { users } from "@huiyinli/db/schema";
 import { eq, sql } from "drizzle-orm";
-
-import { users } from "../db/schema/users";
-import { db } from "../lib/db";
 
 if (!db) {
   throw new Error("未读取到数据库密码，请检查启动命令和 infra/.env");
@@ -67,5 +66,5 @@ try {
   console.error("练习未完成，请检查数据库连接和操作范围");
   process.exitCode = 1;
 } finally {
-  await db.$client.close(); // 关闭脚本自己的连接池
+  await db.$client.end(); // 关闭脚本自己的连接池
 }

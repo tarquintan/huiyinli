@@ -1,7 +1,6 @@
+import { db } from "@huiyinli/db";
+import { users, type NewUser } from "@huiyinli/db/schema";
 import { eq } from "drizzle-orm"; // 构造等值查询条件
-
-import { users, type NewUser } from "../db/schema/users";
-import { db } from "../lib/db";
 
 if (!db) {
   throw new Error("未读取到数据库密码，请检查启动命令和 infra/.env");
@@ -42,5 +41,5 @@ try {
   console.error("练习失败，请检查数据库连接和 users 表"); // 避免输出包含参数的完整错误
   process.exitCode = 1; // 将失败状态返回给终端
 } finally {
-  await db.$client.close(); // 只关闭本次脚本进程的连接池
+  await db.$client.end(); // 只关闭本次脚本进程的连接池
 }
