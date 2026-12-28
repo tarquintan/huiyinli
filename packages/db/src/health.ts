@@ -1,6 +1,8 @@
-import type { createDatabase } from "./client"; // 只用来推导数据库实例的类型
+import { db } from "./client"; // 健康检查和业务查询共用同一个实例
 
-export async function checkDatabase(db: ReturnType<typeof createDatabase>): Promise<boolean> {
+export async function checkDatabase(): Promise<boolean> {
+  if (!db) return false;
+
   try {
     const [result] = await db.execute<{ ok: number }>("SELECT 1 AS ok"); // 通过 Drizzle 执行 SQL，取第一行
 

@@ -1,6 +1,6 @@
+import { checkDatabase } from "@huiyinli/db"; // 引入数据库检查函数
 import { Hono } from "hono";
 
-import { checkDatabase } from "./lib/db"; // 引入数据库检查函数
 import { checkRedis } from "./lib/redis"; // 引入 Redis 检查函数
 import { fail } from "./lib/response"; // 统一返回业务错误
 import { authRoutes } from "./routes/auth"; // 引入认证路由模块
