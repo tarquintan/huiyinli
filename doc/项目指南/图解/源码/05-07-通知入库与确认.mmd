@@ -1,0 +1,63 @@
+---
+title: 回音里 · 05-07 下　写入通知后，什么时候可以 ACK？（练习目标）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 91
+    messageMargin: 14
+    boxMargin: 12
+    width: 162
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant Q as RabbitMQ<br/>互动队列
+    participant C as 消费者<br/>interaction.ts
+    participant H as 点赞或评论<br/>处理函数
+    participant D as PostgreSQL<br/>notifications
+    Q-->>C: 投递事件，等待手动确认
+    C->>C: 校验事件及路由键
+    C->>H: await 调用匹配的处理函数
+    H->>D: 写入通知，指定冲突键
+    Note over C,D: 消费者等待数据库结果。去重键为 receiver_id 和 event_id
+    alt 第一次写入成功
+    rect rgb(235,249,243)
+        D-->>H: 返回新增通知的 ID
+        H-->>C: notificationId
+        C->>Q: ACK
+    end
+    else 已经保存了这一条通知
+    rect rgb(239,246,255)
+        D-->>H: 跳过重复写入，返回空数组
+        H-->>C: null
+        C->>Q: ACK
+    end
+    else 写入失败，例如用户不存在
+    rect rgb(255,247,231)
+        D-->>H: 写入报错
+        H-->>C: Promise 被拒绝
+        C->>Q: 不发 ACK，关闭连接
+        Note over Q,C: 未确认消息回队，修复后再启动
+    end
+    end
+    Note over Q,D: 正常模式如上。练习开关可以在发送 ACK 前暂停，观察重投
