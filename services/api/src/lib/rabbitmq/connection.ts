@@ -69,7 +69,8 @@ export async function publishConfirmed(event: LikeEvent | CommentEvent) {
       messageId: event.eventId,
     });
 
-    await channel.waitForConfirms(); // 发布确认与消费者 ACK 是两件事
+    // 让 rabbitMQ 确认已经接收到发布的消息，rabbitMQ 返回确认之后，程序继续运行
+    await channel.waitForConfirms();
     if (returned) throw new Error("消息未路由，请检查绑定和路由键");
 
     return event.eventId;
