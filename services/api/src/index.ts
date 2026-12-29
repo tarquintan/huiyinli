@@ -1,11 +1,11 @@
-import { checkDatabase } from "@huiyinli/db"; // 引入数据库检查函数
+import { DatabaseNotConfiguredError } from "@huiyinli/db";
 import { Hono } from "hono";
 
 import { checkRedis } from "./lib/redis"; // 引入 Redis 检查函数
 import { fail } from "./lib/response"; // 统一返回业务错误
-import { authRoutes } from "./routes/auth"; // 引入认证路由模块
-import { userRoutes } from "./routes/users"; // 引入用户路由模块
+import { createApiRuntime } from "./runtime";
 
+const { authRoutes, userRoutes, checkDatabase } = createApiRuntime();
 const app = new Hono();
 
 // 中间件要注册在需要计时的路由前面
@@ -64,6 +64,8 @@ app.route("/api/users", userRoutes); // 给用户模块中的所有路由加上�
 app.notFound((c) => fail(c, "ROUTE_NOT_FOUND")); // 请求未匹配到任何路由
 
 app.onError((error, c) => {
+  if (error instanceof DatabaseNotConfiguredError) return fail(c, "DATABASE_UNAVAILABLE");
+
   const code = "code" in error ? error.code : "UNKNOWN";
   console.error("请求处理失败", code); // 只在服务端记录错误码
   return fail(c, "INTERNAL_ERROR"); // 不向客户端暴露原始异常

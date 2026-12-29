@@ -1,4 +1,4 @@
-import { db } from "@huiyinli/db";
+import type { AppDb } from "@huiyinli/db";
 import { users } from "@huiyinli/db/schema";
 import { eq } from "drizzle-orm";
 import { Hono, type Context } from "hono";
@@ -7,8 +7,6 @@ import { z } from "zod";
 
 import { fail, ok } from "../lib/response";
 import { endSession, startSession } from "../lib/session";
-
-export const authRoutes = new Hono();
 
 const registerSchema = z.strictObject({
   username: z
@@ -45,69 +43,75 @@ function isJson(c: Context) {
   return c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase() === "application/json";
 }
 
-// 每个进程准备一次备用哈希，查不到账号时也做一次密码验证
-const fallbackHash = Bun.password.hash(crypto.randomUUID(), { algorithm: "argon2id" });
+export function createAuthRoutes(getDatabase: () => AppDb) {
+  const authRoutes = new Hono();
 
-authRoutes.post("/register", authBodyLimit, async (c) => {
-  if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+  // 每个进程准备一次备用哈希，查不到账号时也做一次密码验证
+  const fallbackHash = Bun.password.hash(crypto.randomUUID(), { algorithm: "argon2id" });
 
-  const body = await c.req.json<unknown>().catch(() => undefined); // 单独处理 JSON 解析失败
-  if (body === undefined) return fail(c, "INVALID_JSON");
+  authRoutes.post("/register", authBodyLimit, async (c) => {
+    if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
 
-  const result = registerSchema.safeParse(body);
-  if (!result.success) return fail(c, "INVALID_REGISTER_INPUT");
-  if (!db) return fail(c, "DATABASE_UNAVAILABLE");
+    const body = await c.req.json<unknown>().catch(() => undefined); // 单独处理 JSON 解析失败
+    if (body === undefined) return fail(c, "INVALID_JSON");
 
-  const { username, nickname, password } = result.data;
-  const passwordHash = await Bun.password.hash(password, { algorithm: "argon2id" });
+    const result = registerSchema.safeParse(body);
+    if (!result.success) return fail(c, "INVALID_REGISTER_INPUT");
+    const db = getDatabase();
 
-  const [profile] = await db
-    .insert(users)
-    .values({ username, nickname, passwordHash }) // 只把哈希写入数据库
-    .onConflictDoNothing({ target: users.username }) // 由唯一约束处理重名和并发注册
-    .returning({
-      id: users.id,
-      nickname: users.nickname,
-      avatarUrl: users.avatarUrl,
-      bio: users.bio,
-    }); // 只返回公开资料
+    const { username, nickname, password } = result.data;
+    const passwordHash = await Bun.password.hash(password, { algorithm: "argon2id" });
 
-  if (!profile) return fail(c, "USERNAME_TAKEN");
+    const [profile] = await db
+      .insert(users)
+      .values({ username, nickname, passwordHash }) // 只把哈希写入数据库
+      .onConflictDoNothing({ target: users.username }) // 由唯一约束处理重名和并发注册
+      .returning({
+        id: users.id,
+        nickname: users.nickname,
+        avatarUrl: users.avatarUrl,
+        bio: users.bio,
+      }); // 只返回公开资料
 
-  return ok(c, profile, 201); // 已创建账号，暂不登录
-});
+    if (!profile) return fail(c, "USERNAME_TAKEN");
 
-authRoutes.post("/login", authBodyLimit, async (c) => {
-  c.header("Cache-Control", "no-store");
-  if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+    return ok(c, profile, 201); // 已创建账号，暂不登录
+  });
 
-  const body = await c.req.json<unknown>().catch(() => undefined);
-  if (body === undefined) return fail(c, "INVALID_JSON");
+  authRoutes.post("/login", authBodyLimit, async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
 
-  const result = loginSchema.safeParse(body);
-  if (!result.success) return fail(c, "INVALID_LOGIN_INPUT");
-  if (!db) return fail(c, "DATABASE_UNAVAILABLE");
+    const body = await c.req.json<unknown>().catch(() => undefined);
+    if (body === undefined) return fail(c, "INVALID_JSON");
 
-  const { username, password } = result.data;
-  const [user] = await db
-    .select({ id: users.id, passwordHash: users.passwordHash }) // 只查验证身份需要的字段
-    .from(users)
-    .where(eq(users.username, username));
+    const result = loginSchema.safeParse(body);
+    if (!result.success) return fail(c, "INVALID_LOGIN_INPUT");
+    const db = getDatabase();
 
-  const hash = user?.passwordHash ?? (await fallbackHash);
-  const valid = await Bun.password.verify(password, hash); // 输入的密码在前，保存的哈希在后
-  if (!user || !valid) return fail(c, "INVALID_CREDENTIALS");
+    const { username, password } = result.data;
+    const [user] = await db
+      .select({ id: users.id, passwordHash: users.passwordHash }) // 只查验证身份需要的字段
+      .from(users)
+      .where(eq(users.username, username));
 
-  const started = await startSession(c, user.id); // 只有验证通过才能建立会话
-  if (!started) return fail(c, "SESSION_UNAVAILABLE");
-  return ok(c, { id: user.id }); // 会话 ID 通过 Set-Cookie 发送，响应体中只有用户 ID
-});
+    const hash = user?.passwordHash ?? (await fallbackHash);
+    const valid = await Bun.password.verify(password, hash); // 输入的密码在前，保存的哈希在后
+    if (!user || !valid) return fail(c, "INVALID_CREDENTIALS");
 
-authRoutes.post("/logout", authBodyLimit, async (c) => {
-  c.header("Cache-Control", "no-store");
-  if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+    const started = await startSession(c, user.id); // 只有验证通过才能建立会话
+    if (!started) return fail(c, "SESSION_UNAVAILABLE");
+    return ok(c, { id: user.id }); // 会话 ID 通过 Set-Cookie 发送，响应体中只有用户 ID
+  });
 
-  const ended = await endSession(c); // 只撤销当前客户端携带的会话，重复退出也返回成功
-  if (!ended) return fail(c, "SESSION_UNAVAILABLE");
-  return ok(c, null);
-});
+  authRoutes.post("/logout", authBodyLimit, async (c) => {
+    c.header("Cache-Control", "no-store");
+    if (!isJson(c)) return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+
+    const ended = await endSession(c); // 只撤销当前客户端携带的会话，重复退出也返回成功
+    if (!ended) return fail(c, "SESSION_UNAVAILABLE");
+    return ok(c, null);
+  });
+
+  return authRoutes;
+}

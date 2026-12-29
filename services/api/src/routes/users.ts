@@ -1,4 +1,4 @@
-import { db } from "@huiyinli/db";
+import type { AppDb } from "@huiyinli/db";
 import { users } from "@huiyinli/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { Hono, type Context } from "hono";
@@ -13,7 +13,6 @@ import {
   invalidateUserProfileCache,
 } from "../lib/user-profile-cache";
 
-export const userRoutes = new Hono(); // 用户模块的子路由
 const userIdSchema = z.uuid().toLowerCase(); // 与 users.id 的 UUID 类型对应，统一缓存键的大小写
 
 const publicProfileFields = {
@@ -55,98 +54,102 @@ const profileBodyLimit = bodyLimit({
   onError: (c) => fail(c, "BODY_TOO_LARGE"),
 });
 
-// 固定路径先注册，避免后面的 /:id 把 me 当成 UUID
-userRoutes.get("/me", async (c) => {
-  c.header("Cache-Control", "no-store");
-  const userId = await getSessionUserId(c);
-  if (userId === undefined) return fail(c, "SESSION_UNAVAILABLE");
-  if (userId === null) return fail(c, "UNAUTHENTICATED");
+export function createUserRoutes(getDatabase: () => AppDb) {
+  const userRoutes = new Hono(); // 用户模块的子路由
 
-  return replyWithProfile(c, userId, "session");
-});
+  // 固定路径先注册，避免后面的 /:id 把 me 当成 UUID
+  userRoutes.get("/me", async (c) => {
+    c.header("Cache-Control", "no-store");
+    const userId = await getSessionUserId(c);
+    if (userId === undefined) return fail(c, "SESSION_UNAVAILABLE");
+    if (userId === null) return fail(c, "UNAUTHENTICATED");
 
-userRoutes.patch("/me", profileBodyLimit, async (c) => {
-  c.header("Cache-Control", "no-store");
-  const userId = await getSessionUserId(c); // 从登录会话确定要更新的用户
-  if (userId === undefined) return fail(c, "SESSION_UNAVAILABLE");
-  if (userId === null) return fail(c, "UNAUTHENTICATED");
+    return replyWithProfile(c, userId, "session");
+  });
 
-  const contentType = c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase();
-  if (contentType !== "application/json") return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+  userRoutes.patch("/me", profileBodyLimit, async (c) => {
+    c.header("Cache-Control", "no-store");
+    const userId = await getSessionUserId(c); // 从登录会话确定要更新的用户
+    if (userId === undefined) return fail(c, "SESSION_UNAVAILABLE");
+    if (userId === null) return fail(c, "UNAUTHENTICATED");
 
-  const body = await c.req.json<unknown>().catch(() => undefined);
-  if (body === undefined) return fail(c, "INVALID_JSON");
+    const contentType = c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase();
+    if (contentType !== "application/json") return fail(c, "UNSUPPORTED_MEDIA_TYPE");
 
-  const result = updateProfileSchema.safeParse(body);
-  if (!result.success) return fail(c, "INVALID_PROFILE_INPUT");
-  if (!db) return fail(c, "DATABASE_UNAVAILABLE");
+    const body = await c.req.json<unknown>().catch(() => undefined);
+    if (body === undefined) return fail(c, "INVALID_JSON");
 
-  const [profile] = await db
-    .update(users)
-    .set({
-      ...result.data, // 只写入通过校验且本次提交的字段
-      updatedAt: sql`statement_timestamp()`, // 由数据库记录本次更新时间
-    })
-    .where(eq(users.id, userId)) // 只能修改本人
-    .returning(publicProfileFields); // 直接拿到更新后的资料
+    const result = updateProfileSchema.safeParse(body);
+    if (!result.success) return fail(c, "INVALID_PROFILE_INPUT");
+    const db = getDatabase();
 
-  if (!profile) return rejectMissingAccount(c);
+    const [profile] = await db
+      .update(users)
+      .set({
+        ...result.data, // 只写入通过校验且本次提交的字段
+        updatedAt: sql`statement_timestamp()`, // 由数据库记录本次更新时间
+      })
+      .where(eq(users.id, userId)) // 只能修改本人
+      .returning(publicProfileFields); // 直接拿到更新后的资料
 
-  // 这条 UPDATE 已提交，再删除旧缓存，下一次公开查询负责回填
-  const invalidated = await invalidateUserProfileCache(profile.id);
-  c.header("X-Profile-Invalidation", invalidated ? "OK" : "UNKNOWN");
+    if (!profile) return rejectMissingAccount(c);
 
-  return ok(c, profile); // 删除缓存失败也不能把已经保存的资料报成失败
-});
+    // 这条 UPDATE 已提交，再删除旧缓存，下一次公开查询负责回填
+    const invalidated = await invalidateUserProfileCache(profile.id);
+    c.header("X-Profile-Invalidation", invalidated ? "OK" : "UNKNOWN");
 
-userRoutes.get("/:id", async (c) => {
-  c.header("Cache-Control", "no-store"); // 方便观察每次请求在服务端是否命中
-  const result = userIdSchema.safeParse(c.req.param("id")); // 读取并校验路径参数
+    return ok(c, profile); // 删除缓存失败也不能把已经保存的资料报成失败
+  });
 
-  if (!result.success) {
-    return fail(c, "INVALID_USER_ID");
-  }
+  userRoutes.get("/:id", async (c) => {
+    c.header("Cache-Control", "no-store"); // 方便观察每次请求在服务端是否命中
+    const result = userIdSchema.safeParse(c.req.param("id")); // 读取并校验路径参数
 
-  return replyWithProfile(c, result.data, "url"); // result.data 是通过校验的 ID
-});
-
-async function replyWithProfile(c: Context, userId: string, source: "session" | "url") {
-  let shouldFillCache = false;
-
-  if (source === "url") {
-    // 只缓存公开资料，/me 仍查库确认账号存在
-    const cachedProfile = await getCachedUserProfile(userId);
-    if (cachedProfile) {
-      c.header("X-Profile-Cache", "HIT");
-      return ok(c, cachedProfile); // 命中时跳过下面的数据库查询
+    if (!result.success) {
+      return fail(c, "INVALID_USER_ID");
     }
 
-    shouldFillCache = cachedProfile === null; // Redis 读取失败时跳过本次回填
-    c.header("X-Profile-Cache", shouldFillCache ? "MISS" : "BYPASS");
+    return replyWithProfile(c, result.data, "url"); // result.data 是通过校验的 ID
+  });
+
+  async function replyWithProfile(c: Context, userId: string, source: "session" | "url") {
+    let shouldFillCache = false;
+
+    if (source === "url") {
+      // 只缓存公开资料，/me 仍查库确认账号存在
+      const cachedProfile = await getCachedUserProfile(userId);
+      if (cachedProfile) {
+        c.header("X-Profile-Cache", "HIT");
+        return ok(c, cachedProfile); // 命中时跳过下面的数据库查询
+      }
+
+      shouldFillCache = cachedProfile === null; // Redis 读取失败时跳过本次回填
+      c.header("X-Profile-Cache", shouldFillCache ? "MISS" : "BYPASS");
+    }
+
+    const db = getDatabase(); // 缓存未命中或需要确认当前账号时才取库
+
+    // 未捕获的查询异常交给入口中的 app.onError 处理
+    const [profile] = await db
+      .select(publicProfileFields) // 只查询公开字段
+      .from(users)
+      .where(eq(users.id, userId));
+
+    if (!profile) {
+      if (source === "session") return rejectMissingAccount(c);
+
+      return fail(c, "USER_NOT_FOUND");
+    }
+
+    if (shouldFillCache) {
+      const saved = await cacheUserProfile(profile);
+      if (!saved) c.header("X-Profile-Cache", "BYPASS");
+    }
+
+    return ok(c, profile); // 默认返回 200
   }
 
-  if (!db) {
-    return fail(c, "DATABASE_UNAVAILABLE");
-  }
-
-  // 未捕获的查询异常交给入口中的 app.onError 处理
-  const [profile] = await db
-    .select(publicProfileFields) // 只查询公开字段
-    .from(users)
-    .where(eq(users.id, userId));
-
-  if (!profile) {
-    if (source === "session") return rejectMissingAccount(c);
-
-    return fail(c, "USER_NOT_FOUND");
-  }
-
-  if (shouldFillCache) {
-    const saved = await cacheUserProfile(profile);
-    if (!saved) c.header("X-Profile-Cache", "BYPASS");
-  }
-
-  return ok(c, profile); // 默认返回 200
+  return userRoutes;
 }
 
 async function rejectMissingAccount(c: Context) {
