@@ -33,12 +33,13 @@ config:
 sequenceDiagram
     participant Q as RabbitMQ<br/>互动队列
     participant C as 消费者<br/>interaction.ts
-    participant H as 点赞或评论<br/>处理函数
+    participant H as 通知模块<br/>saveNotification
     participant D as PostgreSQL<br/>notifications
     Q-->>C: 投递事件，等待手动确认
     C->>C: 校验事件及路由键
-    C->>H: await 调用匹配的处理函数
-    H->>D: 写入通知，指定冲突键
+    C->>H: 通过点赞或评论处理函数调用，等待结果
+    H->>H: buildNotification 生成通知数据
+    H->>D: insertNotification 写入并去重
     Note over C,D: 等待数据库期间，Unacked = 1。去重键为 receiver_id 和 event_id
     alt 第一次写入成功
     rect rgb(235,249,243)

@@ -1,0 +1,40 @@
+---
+title: 回音里 · 05-07　从互动事件到一条通知
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 48
+    rankSpacing: 43
+    padding: 14
+    diagramPadding: 24
+    wrappingWidth: 440
+---
+flowchart TB
+    H("RabbitMQ · 点赞与评论处理函数<br/>handleLike / handleComment")
+    I("通知模块入口 · index.ts<br/>saveNotification(event)")
+    M("模块装配 · module.ts<br/>将 insertNotification 传给应用层")
+    A("application · 保存通知<br/>create-notification.ts")
+    D("domain · 生成通知数据<br/>notification.ts")
+    P("adapters/persistence · 写入与去重<br/>insert-notification.ts")
+    DB("PostgreSQL · notifications 表<br/>按接收者和事件 ID 去重")
+    H -->|每次收到有效事件| I
+    I -->|调用已装配的函数| A
+    M -.->|加载时装配一次| A
+    A -->|① buildNotification| D
+    A -->|② insertNotification| P
+    P -->|用 Drizzle 执行 INSERT| DB
+    classDef caller fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef entry fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef setup fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef logic fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class H,P,DB caller
+    class I entry
+    class M setup
+    class A,D logic

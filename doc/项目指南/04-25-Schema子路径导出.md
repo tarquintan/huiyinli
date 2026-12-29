@@ -4,6 +4,8 @@
 
 **2026-12-28 · 已完成。** 表定义、外键和注释原样移到 `packages/db/src/schema/`。业务代码通过 `@huiyinli/db/schema` 导入表和类型。Drizzle Kit、配置、两份迁移和快照也已迁入 `packages/db`。数据库没有发生结构变更。
 
+以下保留本课迁移时的目录。后续[通知模块分层](05-07-真实用户与通知入库.md#41-通知模块如何保存一条通知)将通知写入逻辑移到 [insert-notification.ts](../../services/api/src/modules/notifications/adapters/persistence/insert-notification.ts)。
+
 ```text
 回音里社区/
 ├── bun.lock                               # 修改，Bun 同步开发依赖归属
@@ -96,7 +98,7 @@ export { notifications, type NotificationRow, type NewNotification } from "./not
 | 表              | 查询整行          | 新增数据          | 使用位置                                                                                                                                                                                                                                                                                                              |
 | --------------- | ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | `UserRow`         | `NewUser`         | [认证](../../services/api/src/routes/auth.ts)、[用户资料](../../services/api/src/routes/users.ts)、[创建用户](../../services/api/src/scripts/create-demo-user.ts)、[事务练习](../../services/api/src/scripts/update-delete-demo-user.ts)、[查询互动双方](../../services/api/src/scripts/helpers/get-demo-user-ids.ts) |
-| `notifications` | `NotificationRow` | `NewNotification` | [保存通知](../../services/api/src/lib/notifications/save-notification.ts)                                                                                                                                                                                                                                             |
+| `notifications` | `NotificationRow` | `NewNotification` | [保存通知](../../services/api/src/modules/notifications/adapters/persistence/insert-notification.ts)                                                                                                                                                                                                                  |
 
 ## 3. 为什么还要改 Drizzle Kit
 
@@ -192,4 +194,4 @@ bunx drizzle-kit generate
 - 项目库只读回归通过，三次并发健康检查和一次资料查询共用同一客户端。临时容器验证注册、资料缓存、脚本、事务回滚、点赞和评论入库、重投去重通过。临时容器已清理。
 - [数据库包](../../packages/db/tsconfig.json) 的常规检查包括 Drizzle Kit 配置，已通过。API 源码、lint 和格式检查通过。若开启第三方声明检查，API 有三条 ORM 诊断，数据库包会复现同三条 ORM 诊断并多一条 Kit 诊断。见 [ISSUE-036](10-开发问题记录.md#issue-036api-完整类型检查遇到-drizzle-声明错误)。
 
-**下一步。** 回到 [V1 进度](08-V1开发与验收.md#当前进度) 中的 05-08 练习。项目队列验收尚未开始，隔离容器的验证结果单独记录。
+**下一步。** 回到 [05-08 消息重投与消费幂等](05-08-消息重投与消费幂等.md)。隔离容器的验证结果已单独记录，项目队列练习进行中。
