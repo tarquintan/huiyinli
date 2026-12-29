@@ -47,14 +47,14 @@
 
 ![API 使用数据库包的根入口和 Schema 子路径，Drizzle Kit 读取同一个表定义入口](图解/04-25-Schema子路径导出.png)
 
-[架构图源码](图解/源码/04-25-Schema子路径导出.mmd) · 实线表示导入或读取文件的方向，虚线表示通知表引用用户表的主键。
+[架构图源码](图解/源码/04-25-Schema子路径导出.mmd) · 图中保留迁移当时的根入口导出。实线表示导入或读取文件的方向，虚线表示通知表引用用户表的主键。[04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md) 更新了根入口的取库方式，Schema 子路径保持不变。
 
-| 业务需要什么         | 从哪里导入            | 入口文件                                                     |
-| -------------------- | --------------------- | ------------------------------------------------------------ |
-| 数据库实例和健康检查 | `@huiyinli/db`        | [src/index.ts](../../packages/db/src/index.ts)               |
-| 表对象和读写类型     | `@huiyinli/db/schema` | [src/schema/index.ts](../../packages/db/src/schema/index.ts) |
+| 业务需要什么             | 从哪里导入            | 入口文件                                                     |
+| ------------------------ | --------------------- | ------------------------------------------------------------ |
+| 取库、健康检查与连接释放 | `@huiyinli/db`        | [src/index.ts](../../packages/db/src/index.ts)               |
+| 表对象和读写类型         | `@huiyinli/db/schema` | [src/schema/index.ts](../../packages/db/src/schema/index.ts) |
 
-[创建练习用户](../../services/api/src/scripts/create-demo-user.ts)需要执行查询，因此同时导入实例和表。只使用类型时写 `import type { UserRow } from "@huiyinli/db/schema"`，运行时无需加载它。单独导入表对象也不会加载 [client.ts](../../packages/db/src/client.ts)。
+[创建练习用户](../../services/api/src/scripts/create-demo-user.ts)从 Schema 子路径导入用户表，由 [runtime.ts](../../services/api/src/runtime.ts) 提供数据库实例。只使用类型时写 `import type { UserRow } from "@huiyinli/db/schema"`，运行时无需加载它。单独导入表对象也不会加载 [client.ts](../../packages/db/src/client.ts)。
 
 ## 2. package.json 如何找到文件
 

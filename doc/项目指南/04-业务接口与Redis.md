@@ -2,7 +2,7 @@
 
 ## 先验证数据库连接
 
-完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，可回顾[第一次连接](04-01-Hono与PostgreSQL.md)和[早期的 Bun.SQL 客户端](04-02-Drizzle与BunSQL.md)。当前项目使用 [数据库包导出的 Postgres.js 实例](04-24-数据库包的公共入口.md)。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
+完成[容器内查库](02-01-Docker-Compose与PostgreSQL.md)后，可回顾[第一次连接](04-01-Hono与PostgreSQL.md)和[早期的 Bun.SQL 客户端](04-02-Drizzle与BunSQL.md)。当前项目通过 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md) 复用同一进程内的 Drizzle 实例和 Postgres.js 连接池。Shell 继续使用 `GET /api/health`，`GET /api/health/db` 单独验证数据库。
 
 第一张业务表从 [users 用户表设计](04-03-users用户表.md) 开始。登录名唯一，社区昵称可以重复。公开资料只选择用户 ID、昵称、头像和简介。密码哈希仅用于后端校验，不能进入响应或 Redis 公开资料缓存。
 
@@ -18,13 +18,15 @@
 
 ## 数据库访问与连接释放
 
-早期的 [04-18 包名导入](04-18-数据库工厂与getDb.md)和 [04-19 首次查询](04-19-数据库包首次查询.md) 用导出的工厂练习创建实例。当前版本已把工厂收回包内，业务模块只需导入实例。
+早期的 [04-18 包名导入](04-18-数据库工厂与getDb.md)和 [04-19 首次查询](04-19-数据库包首次查询.md) 用导出的工厂练习创建实例。后续把工厂收回包内，保留在各进程内复用实例的做法。
 
 [04-20](04-20-Hono数据库健康检查.md) 先单独接入数据库健康检查。[04-21](04-21-数据库包拆分.md) 拆出 `createDatabase()` 和 `checkDatabase(db)`，[04-22](04-22-Hono复用数据库健康检查.md) 让 Hono 的无参检查函数调用包内实现。
 
-[04-23 统一数据库连接](04-23-统一数据库连接.md) 移除旧驱动和 `healthDb`。[04-24 数据库包的公共入口](04-24-数据库包的公共入口.md) 进一步删除 API 的 `lib/db.ts`。Hono 直接从 `@huiyinli/db` 导入无参 `checkDatabase()`，业务查询从同一包导入 `db`。短脚本在 `finally` 中释放自己的连接池，消费者在 RabbitMQ 连接关闭时释放。见[当前依赖关系](图解/04-24-数据库包的公共入口.png)和[消费中途停止](图解/04-23-消费中途停止.png)。
+[04-23 统一数据库连接](04-23-统一数据库连接.md) 移除旧驱动和 `healthDb`。[04-24 数据库包的公共入口](04-24-数据库包的公共入口.md) 删除 API 的 `lib/db.ts`，当时业务直接从包里导入 `db`。可对照[当时的依赖关系](图解/04-24-数据库包的公共入口.png)和[消费中途停止](图解/04-23-消费中途停止.png)。
 
 [04-25 Schema 子路径导出](04-25-Schema子路径导出.md) 已将两张表和四个读写类型集中到 [packages/db/src/schema](../../packages/db/src/schema/index.ts)。单独导入 `@huiyinli/db/schema` 不会创建数据库客户端。[Drizzle Kit 配置](../../packages/db/drizzle.config.ts)和[迁移历史](../../packages/db/drizzle/)也已迁入数据库包。迁移命令在 `packages/db` 运行，API 开发命令仍在 `services/api` 运行。
+
+[04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md) 将实例判空集中到 [getDatabase()](../../packages/db/src/client.ts)。[runtime.ts](../../services/api/src/runtime.ts) 给认证和用户路由传入取库函数，公开资料命中 Redis 时可以直接返回。消费者在订阅前先检查数据库，再向通知模块传入实例。四个短脚本在任务结束后释放各自的连接池。
 
 ## 服务边界（拆分目标）
 

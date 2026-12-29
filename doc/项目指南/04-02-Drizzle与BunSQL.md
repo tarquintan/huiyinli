@@ -37,7 +37,7 @@ bun add drizzle-orm@rc
 
 ## 3. 修改 services/api/src/lib/db.ts
 
-下面是当时 `db.ts` 的完整代码，保留了上一课的环境变量、端口和配置注释。当前连接由 [client.ts](../../packages/db/src/client.ts) 创建，见 [04-24 数据库包的公共入口](04-24-数据库包的公共入口.md)，无需恢复此文件。
+下面是当时 `db.ts` 的完整代码，保留了上一课的环境变量、端口和配置注释。当前连接由 [client.ts](../../packages/db/src/client.ts) 创建，见 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md)，无需恢复此文件。
 
 ```ts
 import { drizzle } from "drizzle-orm/bun-sql"; // 让 Drizzle 使用 Bun 原生驱动

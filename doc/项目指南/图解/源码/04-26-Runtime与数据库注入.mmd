@@ -1,0 +1,42 @@
+---
+title: 回音里 · 04-26　三个入口如何取库
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#46617C'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+  flowchart:
+    curve: linear
+    nodeSpacing: 32
+    rankSpacing: 43
+    padding: 14
+    diagramPadding: 24
+    wrappingWidth: 440
+---
+flowchart TB
+    DB("packages/db · 每个进程各自复用一个实例<br/>getDatabase 统一判空 · checkDatabase 执行 SELECT 1")
+    R("services/api/src/runtime.ts<br/>按入口装配依赖")
+    H("Hono · createApiRuntime<br/>传入 getDatabase 函数")
+    C("消费者 · createConsumerRuntime<br/>先检查数据库")
+    S("短脚本 · runDatabaseScript<br/>传入非空 db")
+    H1("认证、用户路由<br/>通过校验且需要查询时取库")
+    C1("createNotificationModule(db)<br/>订阅时传入 saveNotification")
+    S1("创建、更新练习用户<br/>或查出双方 ID 后发布消息")
+    H2("缺配置时返回 503<br/>缓存命中仍返回 200")
+    C2("断开订阅并等待在途写入<br/>脚本退出前关闭连接池")
+    S2("任务成功或抛错<br/>finally 关闭连接池")
+    DB -->|取库、探测与关闭| R
+    R --> H --> H1 --> H2
+    R --> C -->|探测通过| C1 --> C2
+    R --> S --> S1 --> S2
+    classDef caller fill:#EAF2FF,stroke:#8BAFDE,color:#193F72,stroke-width:1.5px
+    classDef entry fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    classDef setup fill:#FFF4DC,stroke:#DDB060,color:#6A4314,stroke-width:1.5px
+    classDef logic fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    class DB,H,C,S caller
+    class R entry
+    class H1,C1,S1 logic
+    class H2,C2,S2 setup

@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，容器内查库](02-01-Docker-Compose与PostgreSQL.md) · [业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
-**历史步骤。** 下面保留首次接入 Bun.SQL 时的文件和代码。当前项目已删除 API 的 `lib/db.ts`，请按 [04-24](04-24-数据库包的公共入口.md) 从 `@huiyinli/db` 导入。
+**历史步骤。** 下面保留首次接入 Bun.SQL 时的文件和代码。当前项目已删除 API 的 `lib/db.ts`，数据库的获取与注入见 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md)。
 
 ```text
 services/api/

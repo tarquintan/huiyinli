@@ -4,7 +4,7 @@
 
 **2026-12-28 · 已完成。** 本课记录首次验证时的结果。在 `services/api` 按包名导入 `@huiyinli/db`，`typeof createDatabase` 返回 `function`，实际解析到 [packages/db/src/index.ts](../../packages/db/src/index.ts)。本步只验证导入，保留原有 Hono 数据库连接方式。
 
-> [04-24](04-24-数据库包的公共入口.md) 后工厂已改为包内函数。当前包入口只导出 `db` 和 `checkDatabase`，复习时无需再次导出 `createDatabase`。
+> [04-24](04-24-数据库包的公共入口.md) 将工厂收回包内。[04-26](04-26-Runtime与数据库注入.md) 再将取库操作统一为 `getDatabase()`，复习时无需重新导出 `createDatabase`。
 
 ## 1. 这一步需要改哪里
 
@@ -35,7 +35,7 @@ Bun 自动更新锁文件与工作区链接。保留现有依赖声明，无需�
 
 ### 第三步　对照当时和现在的导出
 
-当前版本在 [services/api](../../services/api/) 中直接检查[根入口](../../packages/db/src/index.ts)和 [Schema 入口](../../packages/db/src/schema/index.ts)即可。根入口导出 `db` 与 `checkDatabase`，Schema 入口的运行时导出为 `users` 与 `notifications`。类型只在编译时使用。
+当前版本在 [services/api](../../services/api/) 中直接检查[根入口](../../packages/db/src/index.ts)和 [Schema 入口](../../packages/db/src/schema/index.ts)即可。根入口提供 `getDatabase()`、`checkDatabase()`、`closeDatabase()` 和 `DatabaseNotConfiguredError`，Schema 入口的运行时导出为 `users` 与 `notifications`。类型只在编译时使用。
 
 下面的 [Bun 导入命令](https://bun.com/docs/runtime)和结果表记录首次接入工厂时的情况。在当前版本执行会得到 `undefined`，因为工厂已改为内部函数，属于预期结果。
 
@@ -49,7 +49,7 @@ bun --print 'typeof (await import("@huiyinli/db")).createDatabase'
 | `undefined`            | 04-24 之后的正常结果。检查包名时请看上面的现行导出。                                                           |
 | `ERR_MODULE_NOT_FOUND` | 先核对目录、包名、依赖链接和入口路径，见 [ISSUE-037](10-开发问题记录.md#issue-037api-无法按包名导入数据库工厂) |
 
-首次只读查询的过程见 [04-19](04-19-数据库包首次查询.md)。当前调用关系见 [04-24](04-24-数据库包的公共入口.md)。
+首次只读查询的过程见 [04-19](04-19-数据库包首次查询.md)。当前调用关系见 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md)。
 
 ## 2. 从导入到查询（04-18 历史版本）
 
