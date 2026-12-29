@@ -1,10 +1,8 @@
-import { db } from "@huiyinli/db";
+import type { AppDb } from "@huiyinli/db";
 import { users } from "@huiyinli/db/schema";
 import { inArray } from "drizzle-orm";
 
-export async function getDemoUserIds() {
-  if (!db) throw new Error("数据库未配置");
-
+export async function getDemoUserIds(db: AppDb) {
   const actorUsername = "demo_xiaohong"; // 小红点赞或评论
   const receiverUsername = "demo_xiaoming"; // 小明收到通知
 
