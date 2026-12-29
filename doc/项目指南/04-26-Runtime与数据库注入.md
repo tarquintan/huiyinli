@@ -50,23 +50,22 @@
 
 [分工图源码](图解/源码/04-26-Runtime与数据库注入.mmd) · 图中的三条路径分别运行在独立的 Bun 进程。每个进程复用自己的 Drizzle 实例与 Postgres.js 连接池。
 
+下面同步 [04-27](04-27-Hono路由统一注册.md) 的 Runtime 版本。消费者和短脚本的函数保持原样。
+
 [services/api/src/runtime.ts](../../services/api/src/runtime.ts)
 
 ```ts
 import { checkDatabase, closeDatabase, getDatabase, type AppDb } from "@huiyinli/db"; // 引入数据库检查函数
 
+import { checkRedis } from "./lib/redis"; // 引入 Redis 检查函数
 import { createNotificationModule } from "./modules/notifications";
-import { createAuthRoutes } from "./routes/auth"; // 引入认证路由模块
-import { createUserRoutes } from "./routes/users"; // 引入用户路由模块
 
 export function createApiRuntime() {
   // 传函数，让校验失败或命中 Redis 的请求可以直接返回
-  return {
-    checkDatabase,
-    authRoutes: createAuthRoutes(getDatabase),
-    userRoutes: createUserRoutes(getDatabase),
-  };
+  return { getDatabase, checkDatabase, checkRedis };
 }
+
+export type ApiRuntime = ReturnType<typeof createApiRuntime>;
 
 export async function createConsumerRuntime() {
   // 消费每条消息都需要写库，先探测一次，失败时不订阅
@@ -188,9 +187,9 @@ export { checkDatabase } from "./health"; // 统一导出数据库健康检查
 
 ## 3. Hono 延迟到请求需要时取库
 
-这里记录已经运行的版本。现在由 `createApiRuntime()` 创建认证和用户路由，返回 `authRoutes`、`userRoutes` 和 `checkDatabase`。[04-27](04-27-Hono路由统一注册.md) 计划让 Runtime 只为 HTTP 入口提供依赖，把路由创建和挂载交给 `app.ts`。两种结构都要保留下面的取库时机。
+在 04-26 初版中，`createApiRuntime()` 还会创建两个路由实例。[04-27](04-27-Hono路由统一注册.md) 已将创建和挂载操作移到 [app.ts](../../services/api/src/app.ts)。Runtime 现在只为 HTTP 入口提供 `getDatabase`、`checkDatabase` 和 `checkRedis`。
 
-- [index.ts](../../services/api/src/index.ts) 启动时调用一次 `createApiRuntime()`。仅把缺配置异常映射为 `DATABASE_UNAVAILABLE`（503），其他未分类异常仍走 500。健康检查沿用自己的响应结构。
+- [index.ts](../../services/api/src/index.ts) 启动时创建一次 Runtime 并默认导出应用。[app.ts](../../services/api/src/app.ts) 把缺配置异常映射为 `DATABASE_UNAVAILABLE`（503），其他未分类异常仍走 500。[健康检查](../../services/api/src/routes/health.ts) 沿用自己的响应结构。
 - [auth.ts](../../services/api/src/routes/auth.ts) 的 `createAuthRoutes(getDatabase)` 在输入校验后才取库。注册信息错误仍是 400。登录成功后使用原来的 Redis 会话，退出无需 PostgreSQL。
 - [users.ts](../../services/api/src/routes/users.ts) 的 `createUserRoutes(getDatabase)` 先检查会话或 UUID。公开资料命中 Redis 时直接返回，未命中或 Redis 不可用再查库。查询本人仍需确认账号存在。
 

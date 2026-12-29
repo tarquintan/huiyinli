@@ -19,10 +19,10 @@ config:
 flowchart TB
     DB("packages/db · 每个进程各自复用一个实例<br/>getDatabase 统一判空 · checkDatabase 执行 SELECT 1")
     R("services/api/src/runtime.ts<br/>按入口装配依赖")
-    H("Hono · createApiRuntime<br/>传入 getDatabase 函数")
+    H("Hono · createApiRuntime<br/>提供 getDatabase 函数")
     C("消费者 · createConsumerRuntime<br/>先检查数据库")
     S("短脚本 · runDatabaseScript<br/>传入非空 db")
-    H1("认证、用户路由<br/>通过校验且需要查询时取库")
+    H1("app.ts 将函数传给路由<br/>校验后按需取库")
     C1("createNotificationModule(db)<br/>订阅时传入 saveNotification")
     S1("创建、更新练习用户<br/>或查出双方 ID 后发布消息")
     H2("缺配置时返回 503<br/>缓存命中仍返回 200")

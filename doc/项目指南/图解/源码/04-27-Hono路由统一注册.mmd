@@ -19,7 +19,7 @@ config:
     wrappingWidth: 440
 ---
 flowchart TB
-    subgraph NOW["当前实现 · 04-26"]
+    subgraph OLD["改造前 · 04-26"]
         direction TB
         N1("index.ts 启动<br/>调用 createApiRuntime()")
         N2("runtime.ts<br/>创建认证、用户路由<br/>提供数据库检查函数")
@@ -28,23 +28,23 @@ flowchart TB
         N4("index.ts<br/>默认导出应用")
         N1 --> N2 --> N3 --> N31 --> N4
     end
-    subgraph PLAN["计划分工 · 04-27"]
+    subgraph NOW["当前实现 · 04-27"]
         direction TB
         P1("index.ts 启动<br/>调用 createApiRuntime()")
         P2("runtime.ts<br/>提供 getDatabase、checkDatabase<br/>和 checkRedis 三个函数")
-        P3("app.ts · createApiApp<br/>建立根应用和 API 子应用<br/>设置错误处理和 API 计时")
-        P4("app.ts · 先注册三个分组<br/>/health　/auth　/users<br/>处理函数分别保留在 routes/ 中")
-        P5("app.ts · 再挂到 /api<br/>index.ts 默认导出应用")
+        P3("app.ts · createApiApp<br/>建立根应用和 API 子应用<br/>为 API 注册计时中间件")
+        P4("app.ts · 先注册三个分组<br/>/health　/auth　/users<br/>对应 routes/ 下的三个文件")
+        P5("app.ts · 再挂到 /api<br/>顶层处理 404 和异常<br/>index.ts 默认导出应用")
         P1 --> P2 --> P3 --> P4 --> P5
     end
     K("对外保持 10 个接口的方法和路径<br/>根路径 1 个 · /api 下 9 个")
     N4 --> K
     P5 --> K
-    classDef current fill:#E6EFFD,stroke:#92B2DD,color:#183F73,stroke-width:1.5px
-    classDef plan fill:#FFF3DA,stroke:#DCB96D,color:#69440E,stroke-width:1.5px
+    classDef original fill:#E6EFFD,stroke:#92B2DD,color:#183F73,stroke-width:1.5px
+    classDef current fill:#FFF3DA,stroke:#DCB96D,color:#69440E,stroke-width:1.5px
     classDef assembly fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
     classDef outcome fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
-    class N1,N2,N3,N31,N4 current
-    class P1,P2 plan
+    class N1,N2,N3,N31,N4 original
+    class P1,P2 current
     class P3,P4,P5 assembly
     class K outcome
