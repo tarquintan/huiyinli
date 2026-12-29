@@ -1,4 +1,4 @@
-import { saveNotification } from "../../notifications/save-notification";
+import { saveNotification } from "../../../modules/notifications";
 import type { LikeEvent } from "../schemas/like-event";
 
 export function handleLike(event: LikeEvent) {

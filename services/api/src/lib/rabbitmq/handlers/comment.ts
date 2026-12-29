@@ -1,4 +1,4 @@
-import { saveNotification } from "../../notifications/save-notification";
+import { saveNotification } from "../../../modules/notifications";
 import type { CommentEvent } from "../schemas/comment-event";
 
 export function handleComment(event: CommentEvent) {
