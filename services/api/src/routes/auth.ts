@@ -8,6 +8,9 @@ import { z } from "zod";
 import { fail, ok } from "../lib/response";
 import { endSession, startSession } from "../lib/session";
 
+const isProduction = process.env.NODE_ENV === "production";
+const passwordSchema = z.string().min(1); // 本地练习只要求非空字符串，Bun 无法对空密码生成哈希
+
 const registerSchema = z.strictObject({
   username: z
     .string()
@@ -20,18 +23,19 @@ const registerSchema = z.strictObject({
     .min(1)
     .max(32)
     .regex(/^[^\p{Cc}]+$/u), // 排除控制字符
-  password: z.string().refine((value) => {
-    const length = Array.from(value).length; // 按 Unicode 码点计数，保留密码中的空格
-    return length >= 15 && length <= 128;
-  }),
+  password: isProduction
+    ? passwordSchema.refine((value) => {
+        const length = Array.from(value).length; // 按 Unicode 码点计数，保留密码中的空格
+        return length >= 15 && length <= 128;
+      })
+    : passwordSchema,
 });
 
 const loginSchema = z.strictObject({
   username: registerSchema.shape.username, // 复用注册时的登录名规则
-  password: z
-    .string()
-    .min(1)
-    .refine((value) => Array.from(value).length <= 128), // 保留空格
+  password: isProduction
+    ? passwordSchema.refine((value) => Array.from(value).length <= 128) // 保留空格
+    : passwordSchema,
 });
 
 const authBodyLimit = bodyLimit({
