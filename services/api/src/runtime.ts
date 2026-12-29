@@ -1,17 +1,14 @@
 import { checkDatabase, closeDatabase, getDatabase, type AppDb } from "@huiyinli/db"; // 引入数据库检查函数
 
+import { checkRedis } from "./lib/redis"; // 引入 Redis 检查函数
 import { createNotificationModule } from "./modules/notifications";
-import { createAuthRoutes } from "./routes/auth"; // 引入认证路由模块
-import { createUserRoutes } from "./routes/users"; // 引入用户路由模块
 
 export function createApiRuntime() {
   // 传函数，让校验失败或命中 Redis 的请求可以直接返回
-  return {
-    checkDatabase,
-    authRoutes: createAuthRoutes(getDatabase),
-    userRoutes: createUserRoutes(getDatabase),
-  };
+  return { getDatabase, checkDatabase, checkRedis };
 }
+
+export type ApiRuntime = ReturnType<typeof createApiRuntime>;
 
 export async function createConsumerRuntime() {
   // 消费每条消息都需要写库，先探测一次，失败时不订阅
