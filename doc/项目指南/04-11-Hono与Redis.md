@@ -53,6 +53,8 @@ export async function checkRedis(): Promise<boolean> {
 
 ## 3. 在 Hono 入口注册路由
 
+> 本节展示首次接入时的入口。现有入口已从 Runtime 获取认证和用户路由，三个健康检查仍在 `index.ts`。迁出到 `routes/health.ts` 的计划见 [04-27 路由方案](04-27-Hono路由统一注册.md)。
+
 打开 [services/api/src/index.ts](../../services/api/src/index.ts)。导入 `checkRedis`，把新路由放在数据库健康检查下方。沿用项目的顶层 `success` 和 `status` 字段，通过 [c.json()](https://hono.dev/docs/api/context#json) 指定状态码。
 
 ```ts

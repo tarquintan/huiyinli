@@ -1,0 +1,50 @@
+---
+title: 回音里 · 04-27　HTTP 路由在哪里注册
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: 17px
+    lineColor: '#526C83'
+    primaryTextColor: '#183857'
+    edgeLabelBackground: '#FFFFFF'
+    clusterBkg: '#F5F8FC'
+    clusterBorder: '#ADBED3'
+  flowchart:
+    curve: linear
+    nodeSpacing: 26
+    rankSpacing: 48
+    padding: 14
+    diagramPadding: 24
+    wrappingWidth: 440
+---
+flowchart TB
+    subgraph NOW["当前实现 · 04-26"]
+        direction TB
+        N1("index.ts 启动<br/>调用 createApiRuntime()")
+        N2("runtime.ts<br/>创建认证、用户路由<br/>提供数据库检查函数")
+        N3("index.ts · 创建 Hono<br/>设置计时中间件和根路径<br/>实现三个健康检查接口")
+        N31("index.ts · 挂载两个业务分组<br/>/api/auth　/api/users<br/>设置 404 和异常处理")
+        N4("index.ts<br/>默认导出应用")
+        N1 --> N2 --> N3 --> N31 --> N4
+    end
+    subgraph PLAN["计划分工 · 04-27"]
+        direction TB
+        P1("index.ts 启动<br/>调用 createApiRuntime()")
+        P2("runtime.ts<br/>提供 getDatabase、checkDatabase<br/>和 checkRedis 三个函数")
+        P3("app.ts · createApiApp<br/>建立根应用和 API 子应用<br/>设置错误处理和 API 计时")
+        P4("app.ts · 先注册三个分组<br/>/health　/auth　/users<br/>处理函数分别保留在 routes/ 中")
+        P5("app.ts · 再挂到 /api<br/>index.ts 默认导出应用")
+        P1 --> P2 --> P3 --> P4 --> P5
+    end
+    K("对外保持 10 个接口的方法和路径<br/>根路径 1 个 · /api 下 9 个")
+    N4 --> K
+    P5 --> K
+    classDef current fill:#E6EFFD,stroke:#92B2DD,color:#183F73,stroke-width:1.5px
+    classDef plan fill:#FFF3DA,stroke:#DCB96D,color:#69440E,stroke-width:1.5px
+    classDef assembly fill:#DDF5EF,stroke:#66B5A7,color:#095647,stroke-width:1.5px
+    classDef outcome fill:#173959,stroke:#173959,color:#FFFFFF,stroke-width:1.5px
+    class N1,N2,N3,N31,N4 current
+    class P1,P2 plan
+    class P3,P4,P5 assembly
+    class K outcome

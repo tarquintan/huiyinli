@@ -188,6 +188,8 @@ export { checkDatabase } from "./health"; // 统一导出数据库健康检查
 
 ## 3. Hono 延迟到请求需要时取库
 
+这里记录已经运行的版本。现在由 `createApiRuntime()` 创建认证和用户路由，返回 `authRoutes`、`userRoutes` 和 `checkDatabase`。[04-27](04-27-Hono路由统一注册.md) 计划让 Runtime 只为 HTTP 入口提供依赖，把路由创建和挂载交给 `app.ts`。两种结构都要保留下面的取库时机。
+
 - [index.ts](../../services/api/src/index.ts) 启动时调用一次 `createApiRuntime()`。仅把缺配置异常映射为 `DATABASE_UNAVAILABLE`（503），其他未分类异常仍走 500。健康检查沿用自己的响应结构。
 - [auth.ts](../../services/api/src/routes/auth.ts) 的 `createAuthRoutes(getDatabase)` 在输入校验后才取库。注册信息错误仍是 400。登录成功后使用原来的 Redis 会话，退出无需 PostgreSQL。
 - [users.ts](../../services/api/src/routes/users.ts) 的 `createUserRoutes(getDatabase)` 先检查会话或 UUID。公开资料命中 Redis 时直接返回，未命中或 Redis 不可用再查库。查询本人仍需确认账号存在。
