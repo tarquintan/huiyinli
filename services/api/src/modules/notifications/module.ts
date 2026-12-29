@@ -1,8 +1,10 @@
 import type { AppDb } from "@huiyinli/db";
 
+import { countUnreadNotifications } from "./adapters/persistence/count-unread";
 import { insertNotification } from "./adapters/persistence/insert-notification";
 import { selectNotifications } from "./adapters/persistence/list-notifications";
 import { createNotificationApplication } from "./application/create-notification";
+import { createUnreadCountApplication } from "./application/get-unread-count";
 import { createNotificationListApplication } from "./application/list-notifications";
 
 export function createNotificationModule(db: AppDb) {
@@ -17,7 +19,12 @@ export function createNotificationModule(db: AppDb) {
     selectNotifications(db, receiverId, limit),
   );
 
-  return { saveNotification, listNotifications }; // 保留消费者使用的 saveNotification
+  // 复用同一个 db，计数查询只需要接收者 ID
+  const { getUnreadCount } = createUnreadCountApplication((receiverId) =>
+    countUnreadNotifications(db, receiverId),
+  );
+
+  return { saveNotification, listNotifications, getUnreadCount }; // 保留消费者使用的 saveNotification
 }
 
 export type SaveNotification = ReturnType<typeof createNotificationModule>["saveNotification"];
