@@ -42,7 +42,7 @@
                 └── consume-likes.ts           # 修改，启动前检查，退出后关池
 ```
 
-**2026-12-29 · 已完成**　原来有八处业务代码自行判断数据库实例是否为空。现在只有数据库包能读到可空的实例。Runtime 负责决定谁在什么时机拿到数据库，通知模块负责把数据库传给具体的写入函数。无需新增环境变量、安装依赖或执行迁移。
+**2026-12-29 · 已完成**　原来有八处业务代码自行判断数据库实例是否为空。现在只有数据库包能读到可空的实例。Runtime 负责决定谁在什么时机拿到数据库，通知模块负责把数据库传给具体的读写函数。无需新增环境变量、安装依赖或执行迁移。
 
 ## 1. 先读 Runtime
 
@@ -195,7 +195,7 @@ export { checkDatabase } from "./health"; // 统一导出数据库健康检查
 
 ## 4. 从启动到第一条消息
 
-[消费入口](../../services/api/src/scripts/consume-likes.ts) 启动时只装配一次。[模块入口](../../services/api/src/modules/notifications/index.ts) 公开工厂，[module.ts](../../services/api/src/modules/notifications/module.ts) 让写入函数记住这次传入的数据库对象。每条消息到达时只需传事件。
+[消费入口](../../services/api/src/scripts/consume-likes.ts) 启动时只装配一次。[模块入口](../../services/api/src/modules/notifications/index.ts) 公开工厂，[module.ts](../../services/api/src/modules/notifications/module.ts) 让写入函数记住这次传入的数据库对象。每条消息到达时只需传事件。下方代码已同步 [06-01 查询我的通知](06-01-查询我的通知.md) 的查询逻辑，HTTP 请求通过会话校验后才取库，消费者仍只使用保存函数。
 
 [services/api/src/modules/notifications/module.ts](../../services/api/src/modules/notifications/module.ts)
 
@@ -203,12 +203,23 @@ export { checkDatabase } from "./health"; // 统一导出数据库健康检查
 import type { AppDb } from "@huiyinli/db";
 
 import { insertNotification } from "./adapters/persistence/insert-notification";
+import { selectNotifications } from "./adapters/persistence/list-notifications";
 import { createNotificationApplication } from "./application/create-notification";
+import { createNotificationListApplication } from "./application/list-notifications";
 
 export function createNotificationModule(db: AppDb) {
   // 原先在模块加载时把 Drizzle 写入函数交给应用层，点赞和评论共用这套实现
   // 现在由 Runtime 在探测通过后调用工厂，写入函数记住传进来的 db
-  return createNotificationApplication((notification) => insertNotification(db, notification));
+  const { saveNotification } = createNotificationApplication((notification) =>
+    insertNotification(db, notification),
+  );
+
+  // 查询和写入共用传入的 db，路由只需提供当前用户的 ID
+  const { listNotifications } = createNotificationListApplication((receiverId, limit) =>
+    selectNotifications(db, receiverId, limit),
+  );
+
+  return { saveNotification, listNotifications }; // 保留消费者使用的 saveNotification
 }
 
 export type SaveNotification = ReturnType<typeof createNotificationModule>["saveNotification"];
@@ -266,4 +277,4 @@ try {
 | 隔离 HTTP 验证       | 41 次请求覆盖注册、登录、资料读写、缓存和退出。缺配置时暖缓存仍命中，模拟未知查询异常保持 500。                                                        |
 | 隔离脚本与消费者验证 | 四个短脚本的成功、失败均只关闭一次连接池。缺配置、密码错误时未连接消息队列。写入失败恢复、ACK 之前重投、锁等待时退出后重投均符合预期。临时容器已移除。 |
 
-数据库包类型、API 源码类型、lint 和格式检查通过。完整 API 类型检查仍有 [ISSUE-036](10-开发问题记录.md#issue-036api-完整类型检查遇到-drizzle-声明错误) 的三条 Drizzle 声明诊断。下一步继续核对 [05-08 项目队列](05-08-消息重投与消费幂等.md) 的实际重投日志，隔离验证不计入该练习验收。
+数据库包类型、API 源码类型、lint 和格式检查通过。完整 API 类型检查仍有 [ISSUE-036](10-开发问题记录.md#issue-036api-完整类型检查遇到-drizzle-声明错误) 的三条 Drizzle 声明诊断。项目队列的操作记录见 [05-08](05-08-消息重投与消费幂等.md#7-本次验收)，隔离验证单独记录。

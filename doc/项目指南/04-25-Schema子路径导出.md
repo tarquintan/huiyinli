@@ -98,7 +98,7 @@ export { notifications, type NotificationRow, type NewNotification } from "./not
 | 表              | 查询整行          | 新增数据          | 使用位置                                                                                                                                                                                                                                                                                                              |
 | --------------- | ----------------- | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `users`         | `UserRow`         | `NewUser`         | [认证](../../services/api/src/routes/auth.ts)、[用户资料](../../services/api/src/routes/users.ts)、[创建用户](../../services/api/src/scripts/create-demo-user.ts)、[事务练习](../../services/api/src/scripts/update-delete-demo-user.ts)、[查询互动双方](../../services/api/src/scripts/helpers/get-demo-user-ids.ts) |
-| `notifications` | `NotificationRow` | `NewNotification` | [保存通知](../../services/api/src/modules/notifications/adapters/persistence/insert-notification.ts)                                                                                                                                                                                                                  |
+| `notifications` | `NotificationRow` | `NewNotification` | [保存通知](../../services/api/src/modules/notifications/adapters/persistence/insert-notification.ts)、[查询通知](../../services/api/src/modules/notifications/adapters/persistence/list-notifications.ts)                                                                                                             |
 
 ## 3. 为什么还要改 Drizzle Kit
 
@@ -194,4 +194,4 @@ bunx drizzle-kit generate
 - 项目库只读回归通过，三次并发健康检查和一次资料查询共用同一客户端。临时容器验证注册、资料缓存、脚本、事务回滚、点赞和评论入库、重投去重通过。临时容器已清理。
 - [数据库包](../../packages/db/tsconfig.json) 的常规检查包括 Drizzle Kit 配置，已通过。API 源码、lint 和格式检查通过。若开启第三方声明检查，API 有三条 ORM 诊断，数据库包会复现同三条 ORM 诊断并多一条 Kit 诊断。见 [ISSUE-036](10-开发问题记录.md#issue-036api-完整类型检查遇到-drizzle-声明错误)。
 
-**下一步。** 回到 [05-08 消息重投与消费幂等](05-08-消息重投与消费幂等.md)。隔离容器的验证结果已单独记录，项目队列练习进行中。
+**后续。** 隔离验证和项目操作记录分开保存，详见 [05-08](05-08-消息重投与消费幂等.md#7-本次验收)。

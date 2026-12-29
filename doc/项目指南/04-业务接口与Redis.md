@@ -26,15 +26,15 @@
 
 [04-25 Schema 子路径导出](04-25-Schema子路径导出.md) 已将两张表和四个读写类型集中到 [packages/db/src/schema](../../packages/db/src/schema/index.ts)。单独导入 `@huiyinli/db/schema` 不会创建数据库客户端。[Drizzle Kit 配置](../../packages/db/drizzle.config.ts)和[迁移历史](../../packages/db/drizzle/)也已迁入数据库包。迁移命令在 `packages/db` 运行，API 开发命令仍在 `services/api` 运行。
 
-[04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md) 将实例判空集中到 [getDatabase()](../../packages/db/src/client.ts)。[runtime.ts](../../services/api/src/runtime.ts) 提供取库函数，由 [app.ts](../../services/api/src/app.ts) 传给认证和用户路由，公开资料命中 Redis 时可以直接返回。消费者在订阅前先检查数据库，再向通知模块传入实例。四个短脚本在任务结束后释放各自的连接池。
+[04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md) 将实例判空集中到 [getDatabase()](../../packages/db/src/client.ts)。[runtime.ts](../../services/api/src/runtime.ts) 提供取库函数，由 [app.ts](../../services/api/src/app.ts) 传给认证、用户和通知路由，公开资料命中 Redis 时可以直接返回。消费者在订阅前先检查数据库，再向通知模块传入实例。四个短脚本在任务结束后释放各自的连接池。
 
 ## 当前 HTTP 接口与路由分组
 
-[当前 10 个接口](04-27-Hono路由统一注册.md#4-接口清单)包括根路径、三个健康检查、三个认证接口和三个用户接口。[app.ts](../../services/api/src/app.ts) 先注册 `/health`、`/auth` 和 `/users`，再统一挂载 `/api`。健康检查路径、响应结构和会话 Cookie 作用域保持不变。
+[当前 11 个接口](04-27-Hono路由统一注册.md#4-接口清单)包括根路径、三个健康检查、三个认证接口、三个用户接口和一个通知列表接口。[app.ts](../../services/api/src/app.ts) 先注册 `/health`、`/auth`、`/users` 和 `/notifications`，再统一挂载 `/api`。健康检查路径、响应结构和会话 Cookie 作用域保持不变。
 
 ## 服务边界（拆分目标）
 
-下表列出目标接口。互动通知已由消费者写入数据库，通知查询和标记已读接口尚未接入。开始开发这些 HTTP 接口时，再评估[模块内路由](09-V2进阶路线.md#6-后端路由的后续设计)。
+[06-01 查询我的通知](06-01-查询我的通知.md) 已接入 `GET /api/notifications`，按会话查询本人最近 20 条通知。下表列出目标接口，未读计数与标记已读尚未接入。
 
 | 服务 | 接口示例                                                                | 表与约束                                                   |
 | ---- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |

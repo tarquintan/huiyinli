@@ -28,7 +28,7 @@ flowchart TB
         N4("index.ts<br/>默认导出应用")
         N1 --> N2 --> N3 --> N31 --> N4
     end
-    subgraph NOW["当前实现 · 04-27"]
+    subgraph NOW["验收时 · 04-27"]
         direction TB
         P1("index.ts 启动<br/>调用 createApiRuntime()")
         P2("runtime.ts<br/>提供 getDatabase、checkDatabase<br/>和 checkRedis 三个函数")
