@@ -2,6 +2,7 @@ import { DatabaseNotConfiguredError } from "@huiyinli/db";
 import { Hono } from "hono";
 
 import { fail } from "./lib/response"; // 统一返回业务错误
+import { createNotificationRoutes } from "./modules/notifications";
 import { createAuthRoutes } from "./routes/auth"; // 引入认证路由模块
 import { createHealthRoutes } from "./routes/health";
 import { createUserRoutes } from "./routes/users"; // 引入用户路由模块
@@ -28,6 +29,7 @@ export function createApiApp({ getDatabase, checkDatabase, checkRedis }: ApiRunt
   api.route("/health", createHealthRoutes({ checkDatabase, checkRedis }));
   api.route("/auth", createAuthRoutes(getDatabase)); // 注册接口的完整路径是 /api/auth/register
   api.route("/users", createUserRoutes(getDatabase)); // 给用户模块中的所有路由加上统一前缀
+  api.route("/notifications", createNotificationRoutes(getDatabase)); // 先注册通知分组
 
   app.route("/api", api); // 子路由注册完毕后再统一挂载前缀
 
