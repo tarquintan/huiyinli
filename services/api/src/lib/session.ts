@@ -52,7 +52,7 @@ export async function getSessionUserId(c: Context, { clearExpiredCookie = true }
   if (!sessionId) return null; // 未登录
 
   const userId = await runRedis((r) => r.get(buildSessionKey(sessionId)), true);
-    if (userId === null && clearExpiredCookie) {
+  if (userId === null && clearExpiredCookie) {
     deleteCookie(c, cookieName, cookieOptions); // 会话已过期或被撤销，清理旧 Cookie
   }
 
