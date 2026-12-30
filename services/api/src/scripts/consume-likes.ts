@@ -1,11 +1,22 @@
 import { closeDatabase } from "@huiyinli/db";
 
 import { consumeInteractions } from "../lib/rabbitmq/consumers/interaction";
+import { publishNotification } from "../lib/sse/notification-channel";
 import { createConsumerRuntime } from "../runtime";
 
 try {
   const { notifications } = await createConsumerRuntime();
-  const { stop, closed } = await consumeInteractions(notifications.saveNotification); // 保留原脚本入口，同时消费点赞和评论
+  const { stop, closed } = await consumeInteractions(async (event) => {
+    const notificationId = await notifications.saveNotification(event); // 写库异常交给原消费者处理
+    if (notificationId) {
+      await publishNotification({
+        receiverId: event.data.receiverId,
+        notificationId,
+        type: event.type,
+      });
+    }
+    return notificationId; // 重投命中唯一约束时返回 null，原消费者照常 ACK
+  }); // 保留原脚本入口，同时消费点赞和评论
   console.log("等待点赞和评论消息，按 Ctrl+C 停止");
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
