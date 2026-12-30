@@ -1,0 +1,43 @@
+---
+title: 回音里 · 06-05　单个 API 进程里的连接表
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    fontSize: '17px'
+    lineColor: '#516E8D'
+    edgeLabelBackground: '#FFFFFF'
+    clusterBkg: '#FAFCFF'
+    clusterBorder: '#BDCDE1'
+  flowchart:
+    subGraphTitleMargin:
+      top: 8
+      bottom: 14
+    nodeSpacing: 18
+    rankSpacing: 54
+    curve: monotoneX
+    padding: 18
+---
+flowchart LR
+    M["Map<br/>按 userId 查找"]:::key
+    X["小明 · Set<br/>3 个发送函数"]:::ming
+    Y["小红 · Set<br/>1 个发送函数"]:::hong
+    M --> X
+    M --> Y
+    subgraph G1["小明 · 会话 1"]
+        A["标签页 A · sendA"]:::ming
+        B["标签页 B · sendB"]:::ming
+    end
+    subgraph G2["小明 · 会话 2"]
+        C["另一浏览器 C · sendC"]:::ming
+    end
+    subgraph G3["小红 · 会话 3"]
+        D["标签页 D · sendD"]:::hong
+    end
+    X --> A
+    X --> B
+    X --> C
+    Y --> D
+    classDef key fill:#E9F2FF,stroke:#85A9D9,color:#164270,stroke-width:2px
+    classDef ming fill:#E7F8F1,stroke:#70B796,color:#145D43,stroke-width:1.5px
+    classDef hong fill:#FFF1EA,stroke:#ECAB89,color:#8B4525,stroke-width:1.5px
