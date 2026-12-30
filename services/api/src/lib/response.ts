@@ -6,6 +6,7 @@ const errors = {
   INVALID_REGISTER_INPUT: { status: 400, message: "注册信息格式错误" },
   INVALID_LOGIN_INPUT: { status: 400, message: "登录信息格式错误" },
   INVALID_PROFILE_INPUT: { status: 400, message: "请检查昵称、头像地址或个人简介" },
+  INVALID_NOTIFICATION_IDS: { status: 400, message: "请提交 1 到 20 个有效的通知 ID" },
   INVALID_CREDENTIALS: { status: 401, message: "用户名或密码错误" }, // 不区分账号不存在和密码错误
   UNAUTHENTICATED: { status: 401, message: "请先登录" }, // 没有有效的登录会话
   USERNAME_TAKEN: { status: 409, message: "用户名已被使用" },
