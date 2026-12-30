@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { fail, ok } from "../../lib/response";
 import { getSessionUserId } from "../../lib/session";
+import { sendToUser } from "../../lib/sse/connections";
 import { createNotificationModule } from "./module";
 
 const markReadSchema = z.strictObject({
@@ -57,7 +58,14 @@ export function createNotificationRoutes(getDatabase: () => AppDb) {
     if (!input.success) return fail(c, "INVALID_NOTIFICATION_IDS");
 
     const notifications = createNotificationModule(getDatabase());
-    const result = await notifications.markNotificationsRead(c.get("receiverId"), input.data.ids);
+    const receiverId = c.get("receiverId");
+    const result = await notifications.markNotificationsRead(receiverId, input.data.ids);
+
+    if (result.updatedCount > 0) {
+      // 写库成功且状态确实变化，才提醒该用户的各个标签页重新查询
+      sendToUser(receiverId, { event: "notifications.read", data: "{}" });
+    }
+
     return ok(c, result); // 重复提交也返回 200
   });
 
