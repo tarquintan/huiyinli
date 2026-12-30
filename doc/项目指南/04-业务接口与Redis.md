@@ -30,7 +30,9 @@
 
 ## 当前 HTTP 接口与路由分组
 
-[当前 13 个接口](04-27-Hono路由统一注册.md#4-接口清单)包括根路径、三个健康检查、三个认证接口、三个用户接口和三个通知接口。[app.ts](../../services/api/src/app.ts) 先注册 `/health`、`/auth`、`/users` 和 `/notifications`，再统一挂载 `/api`。健康检查路径、响应结构和会话 Cookie 作用域保持不变。
+[当前 14 个接口](04-27-Hono路由统一注册.md#4-接口清单)包括根路径、三个健康检查、三个认证接口、三个用户接口、三个通知接口和一个 SSE 接口。[app.ts](../../services/api/src/app.ts) 先注册 `/health`、`/auth`、`/users`、`/notifications` 和 `/events`，再统一挂载 `/api`。健康检查路径、响应结构和会话 Cookie 作用域保持不变。
+
+[06-04 SSE 实时消息推送](06-04-SSE实时消息推送.md) 已挂载 `GET /api/events`。建连时校验会话，未登录返回 401，会话服务不可用时返回 503。登录成功后返回 `text/event-stream`，先发 `ready`，之后约每 3 秒发送 `heartbeat`。心跳不会读写数据库。
 
 ## 服务边界（拆分目标）
 

@@ -1,0 +1,67 @@
+---
+title: 回音里 · 06-04　SSE 已接入 · 会话校验、心跳和重连
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 85
+    messageMargin: 12
+    boxMargin: 12
+    width: 202
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as Chrome<br/>EventSource
+    participant H as Hono 路由<br/>GET /api/events
+    participant R as 会话模块<br/>Redis
+    participant S as Hono 事件流<br/>streamSSE
+    B->>H: 发起一次 GET 请求
+    H->>R: getSessionUserId(c)
+    Note over H,R: 每次建连时验证会话，通过后开流
+    alt 没登录或会话过期
+        R-->>H: null
+        H-->>B: 401 · JSON，未开流
+    else 会话服务不可用
+        R-->>H: undefined
+        H-->>B: 503 · JSON，未开流
+    else 会话有效
+        R-->>H: 用户 ID
+        H->>S: 开始流式响应
+        H-->>B: 200 · text/event-stream
+        S-->>B: ready · 回音里已连接
+        loop 连接保持期间
+            Note over S: 等待 3 秒，检查是否已断开
+            S-->>B: heartbeat · 1、2、3 …
+        end
+        alt 客户端主动结束
+            B--xS: close() 关闭连接
+            Note over S: onAbort 记录断开<br/>循环退出，停止写入
+            Note over B: CLOSED = 2<br/>不再自动重连
+        else 传输中断且允许重试
+            S--xB: 连接中断
+            Note over B: CONNECTING = 0<br/>等待浏览器自动重试
+            B->>H: 重新 GET /api/events
+            Note over H,R: 再次检查会话
+            H-->>B: 有效则再次收到 ready，过期则 401
+        end
+    end
