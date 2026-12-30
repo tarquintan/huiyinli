@@ -1,0 +1,59 @@
+---
+title: 回音里 · 06-03　批量标记通知为已读 · 选中两条未读
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 58
+    messageMargin: 12
+    boxMargin: 12
+    width: 184
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as Apifox<br/>当前账号
+    participant H as Hono 路由<br/>route.ts
+    participant S as 会话模块<br/>Redis
+    participant A as 应用层<br/>markNotificationsRead
+    participant D as 持久化层<br/>PostgreSQL
+    B->>H: PATCH /api/notifications/read
+    H->>S: getSessionUserId(c)
+    Note over H,S: 等待会话校验，接收者由会话确定
+    alt 会话无效或服务不可用
+        S-->>H: null 或 undefined
+        H-->>B: 401 或 503，未取库
+    else 会话有效
+        S-->>H: receiverId
+        H->>H: 校验请求体和 ids
+        alt 数据不符合约定
+            H-->>B: 400、413 或 415，未取库
+        else 接收 1 到 20 个通知 ID
+            H->>A: receiverId 和 ids
+            A->>D: updateReadAt
+            Note over A,D: 只更新本人收到、在选中范围内<br/>且 read_at IS NULL 的通知
+            D-->>A: RETURNING 实际更新的行
+            A-->>H: updatedCount
+            H-->>B: 200 · updatedCount = 2
+            Note over B,H: 原样重发，updatedCount = 0
+        end
+    end
