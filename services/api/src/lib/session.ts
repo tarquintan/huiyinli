@@ -47,12 +47,12 @@ export async function endSession(c: Context) {
   return true; // 服务端已撤销或原本就没有这条记录
 }
 
-export async function getSessionUserId(c: Context) {
+export async function getSessionUserId(c: Context, { clearExpiredCookie = true } = {}) {
   const sessionId = getCookie(c, cookieName);
   if (!sessionId) return null; // 未登录
 
   const userId = await runRedis((r) => r.get(buildSessionKey(sessionId)), true);
-  if (userId === null) {
+    if (userId === null && clearExpiredCookie) {
     deleteCookie(c, cookieName, cookieOptions); // 会话已过期或被撤销，清理旧 Cookie
   }
 
