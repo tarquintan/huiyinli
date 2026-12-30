@@ -1,14 +1,25 @@
 import type { AppDb } from "@huiyinli/db";
 import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
 
 import { fail, ok } from "../../lib/response";
 import { getSessionUserId } from "../../lib/session";
 import { createNotificationModule } from "./module";
 
+const markReadSchema = z.strictObject({
+  ids: z.array(z.uuid()).min(1).max(20), // 每次最多提交一页的通知 ID
+});
+
+const readBodyLimit = bodyLimit({
+  maxSize: 16 * 1024, // 沿用资料修改接口的 16 KiB 上限
+  onError: (c) => fail(c, "BODY_TOO_LARGE"),
+});
+
 export function createNotificationRoutes(getDatabase: () => AppDb) {
   const notificationRoutes = new Hono();
 
-  // 两个接口共用会话检查，receiverId 只在本次请求中有效
+  // 三个接口共用会话检查，receiverId 只在本次请求中有效
   const requireReceiver: MiddlewareHandler<{ Variables: { receiverId: string } }> = async (
     c,
     next,
@@ -33,6 +44,21 @@ export function createNotificationRoutes(getDatabase: () => AppDb) {
     const notifications = createNotificationModule(getDatabase());
     const result = await notifications.getUnreadCount(c.get("receiverId"));
     return ok(c, result); // 返回 data.unreadCount
+  });
+
+  notificationRoutes.patch("/read", requireReceiver, readBodyLimit, async (c) => {
+    const contentType = c.req.header("Content-Type")?.split(";")[0]?.trim().toLowerCase();
+    if (contentType !== "application/json") return fail(c, "UNSUPPORTED_MEDIA_TYPE");
+
+    const body = await c.req.json<unknown>().catch(() => undefined);
+    if (body === undefined) return fail(c, "INVALID_JSON");
+
+    const input = markReadSchema.safeParse(body); // 只允许提交 ids
+    if (!input.success) return fail(c, "INVALID_NOTIFICATION_IDS");
+
+    const notifications = createNotificationModule(getDatabase());
+    const result = await notifications.markNotificationsRead(c.get("receiverId"), input.data.ids);
+    return ok(c, result); // 重复提交也返回 200
   });
 
   return notificationRoutes;
