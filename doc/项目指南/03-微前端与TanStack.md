@@ -18,7 +18,7 @@ React + Vite 作为基础，Tailwind CSS 和 shadcn/ui 负责外观。Table 提�
 
 ## 第一次练习：把健康检查迁移到 TanStack Query
 
-在 apps/shell 内按 [官方安装指南](https://tanstack.com/query/latest/docs/framework/react/installation) 执行。依赖归 Shell 管理。
+Shell 当前已安装此依赖。继续学习 [06-07 TanStack Query 与统一请求](06-07-Query与统一请求.md) 时跳过安装。首次搭建才需要在 apps/shell 内按 [官方安装指南](https://tanstack.com/query/latest/docs/framework/react/installation) 执行。依赖归 Shell 管理。
 
 ```bash
 bun add @tanstack/react-query
@@ -101,7 +101,7 @@ function ServerTime() {
 
 ![健康检查的目录与调用关系](图解/03-健康检查调用.png)
 
-[流程图源码](图解/源码/03-健康检查调用.mmd)
+[流程图源码](图解/源码/03-健康检查调用.mmd) · [06-07 练习方案，增加统一 JSON 请求后](06-07-Query与统一请求.md#4-看懂成功失败与取消)
 
 在 apps/shell 下，Vite 的 resolve.alias 用 fileURLToPath 和 import.meta.url 解析 src 的绝对路径。tsconfig.app.json 与 tsconfig.json 用 paths 将 `@/*` 映射到 `./src/*`。导入本应用模块时写成：
 

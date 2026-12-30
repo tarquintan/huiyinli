@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，容器内查库](02-01-Docker-Compose与PostgreSQL.md) · [业务接口](04-业务接口与Redis.md) · [V1 进度](08-V1开发与验收.md)
 
-**历史步骤。** 下面保留首次接入 Bun.SQL 时的文件和代码。当前项目已删除 API 的 `lib/db.ts`，数据库的获取与注入见 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md)。
+**历史步骤。** 下面保留首次接入 Bun.SQL 时的文件和代码。开发脚本已在 06-06 改用 `--watch`，见[API 开发重载与长连接](06-06-RabbitMQ与Redis及SSE联动.md#23-保存源码后旧标签页还能收到消息吗)。当前项目已删除 API 的 `lib/db.ts`，数据库的获取与注入见 [04-26 Runtime 与数据库注入](04-26-Runtime与数据库注入.md)。
 
 ```text
 services/api/

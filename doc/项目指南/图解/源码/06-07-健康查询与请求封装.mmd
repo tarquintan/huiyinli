@@ -1,0 +1,61 @@
+---
+title: 回音里 · 06-07　两个组件共享一次健康查询（练习方案）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 58
+    messageMargin: 12
+    boxMargin: 12
+    width: 146
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant V as React<br/>HealthPage
+    participant Q as TanStack Query<br/>缓存键「health」
+    participant B as getHealth<br/>业务校验
+    participant C as requestJson<br/>HTTP 与 JSON
+    participant H as Hono<br/>GET /api/health
+    V->>Q: useHealth() 订阅
+    alt 重新挂载，已有新鲜数据
+        Q-->>V: 直接显示缓存
+    else 首次查询、过期后重新挂载或手动刷新
+        Q->>B: 执行 queryFn，传入 signal
+        B->>C: 请求 /api/health，传递 signal
+        C->>H: fetch，开发时经 Vite 代理
+        Note over V,Q: 首次加载等待；有旧数据时继续展示
+        H-->>C: HTTP 状态和响应体
+        alt 2xx 且 JSON 可解析
+            C-->>B: 完整的 JSON 对象
+            alt 服务状态与字段有效
+                B-->>Q: 返回健康数据，更新缓存
+            else 业务异常
+                B-->>Q: 抛出服务状态异常
+            end
+        else HTTP 失败或 JSON 解析失败
+            C-->>B: 请求失败
+            B-->>Q: 错误继续交给 Query
+        end
+        Q-->>V: 展示最新数据、首次错误或上次数据和刷新提示
+    end
+    Note over V,Q: 有数据时 ServerTime 也用 useHealth() 读取同一条缓存

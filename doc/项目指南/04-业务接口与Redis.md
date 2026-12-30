@@ -34,6 +34,8 @@
 
 [06-04 SSE 实时消息推送](06-04-SSE实时消息推送.md) 已挂载 `GET /api/events`。建连时校验会话，未登录返回 401，会话服务不可用时返回 503。登录成功后返回 `text/event-stream`，先发 `ready`，之后约每 3 秒发送 `heartbeat`。[06-05 用户连接管理](06-05-SSE用户连接管理.md) 已在每次心跳和已读推送前复查建连时的 Redis 会话，无需查询 PostgreSQL。会话失效或无法验证时，发送 `session.end`，只关闭对应的流。
 
+[06-06 RabbitMQ、Redis Pub/Sub 与 SSE 联动](06-06-RabbitMQ与Redis及SSE联动.md) 已通过[专用的 Redis 订阅连接](../../services/api/src/lib/sse/notification-channel.ts)接收互动提醒，独立于会话及缓存连接。项目容器只放行 `huiyinli.notifications` 频道，见 [ISSUE-044](10-开发问题记录.md#issue-044redis-拒绝订阅通知频道)。
+
 ## 服务边界（拆分目标）
 
 [06-01 查询我的通知](06-01-查询我的通知.md) 已接入 `GET /api/notifications`，按会话查询本人最近 20 条通知。[06-02 查询未读通知数量](06-02-查询未读通知数量.md) 已接入 `GET /api/notifications/unread`，统计本人全部未读。[06-03 批量标记通知为已读](06-03-批量标记通知为已读.md) 已接入 `PATCH /api/notifications/read`，只更新本人选中的未读通知并返回本次更新条数。下表列出各服务的目标接口。

@@ -1,0 +1,55 @@
+---
+title: 回音里 · 06-06　保存源码后，旧标签页还能收到通知吗？
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 92
+    messageMargin: 12
+    boxMargin: 12
+    width: 155
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant B as Chrome<br/>已打开的标签页
+    participant A as Hono API<br/>SSE 连接表
+    participant R as Redis<br/>通知频道
+    B->>A: 建立连接并登记
+    A-->>B: ready
+    Note over B,R: 保存一份已导入的后端文件
+    alt 原来使用 --hot
+        Note over A: 模块重新执行，生成新 Map
+        A-->>B: 旧流仍然发送 heartbeat
+        R-->>A: 新订阅收到点赞提醒
+        Note over B,A: 在新 Map 中找不到旧连接，旧页没有收到提醒
+    else 现在使用 --watch
+        A--xB: 进程重启，旧流断开
+        A->>R: 重新订阅
+        Note over B,A: 等待 EventSource 自动重连
+        B->>A: 新建流，校验会话，登记连接
+        A-->>B: ready
+        B->>A: 重新查询未读数
+        A-->>B: 返回当前总数
+        R-->>A: 收到下一条点赞提醒
+        A-->>B: post.liked
+    end

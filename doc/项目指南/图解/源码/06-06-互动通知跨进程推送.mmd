@@ -1,0 +1,71 @@
+---
+title: 回音里 · 06-06　从互动入库到在线提醒（当前实现）
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 38
+    messageMargin: 12
+    boxMargin: 12
+    width: 136
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant Q as RabbitMQ
+    participant C as Bun 进程 1<br/>消费者
+    participant P as PostgreSQL
+    participant R as Redis<br/>Pub/Sub
+    participant H as Bun 进程 2<br/>Hono API
+    participant B as 浏览器<br/>小明的两个标签页
+    H->>R: 单独连接订阅通知频道
+    R-->>H: 订阅就绪
+    B->>H: 各自 GET /api/events
+    H-->>B: 校验会话，登记连接，发送 ready
+    Q->>C: 投递小红的点赞或评论
+    C->>P: 写入小明的通知
+    Note over C,P: 等待写入结果，再决定是否发布
+    alt 首次插入
+        P-->>C: 返回 notificationId
+        C->>R: PUBLISH 提醒
+        alt 发布成功
+            R-->>C: 返回订阅连接数（可以是 0）
+        else 发布失败
+            Note over C: 记录警告，保留已入库的通知
+        end
+        C-->>Q: ACK，不等待浏览器
+    else 重投命中唯一约束
+        P-->>C: 返回 null
+        C-->>Q: 跳过发布，仍 ACK
+    else 写库失败
+        P-->>C: 抛出异常
+        C-->>Q: 不 ACK，关闭连接，消息回队
+    end
+    opt API 收到有效提醒（与 ACK 无先后保证）
+        R-->>H: 接收者、通知 ID、事件类型
+        Note over H: 查本地连接表，逐条复查会话
+        H-->>B: 只向小明推送事件和通知 ID
+        B->>H: GET /api/notifications/unread
+        H->>P: 查询小明的未读数
+        P-->>H: 返回最新数量
+        H-->>B: 更新两个页面的未读数
+    end

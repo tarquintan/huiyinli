@@ -160,7 +160,7 @@ export default defineConfig({
 {
   "name": "api",
   "scripts": {
-    "dev": "bun --env-file=../../infra/.env run --hot src/index.ts"
+    "dev": "bun --env-file=../../infra/.env run --watch src/index.ts"
   },
   "dependencies": {
     "@huiyinli/db": "workspace:*",

@@ -134,7 +134,7 @@ export default app;
 
 ## 4. 在项目里验收
 
-[开发脚本](../../services/api/package.json)使用 Bun 热重载。若 API 正在运行，保存后刷新即可。未运行时，在 [services/api/](../../services/api/) 执行 [Hono 官方开发命令](https://hono.dev/docs/getting-started/bun)。
+[开发脚本](../../services/api/package.json)使用 Bun 的 `--watch` 模式。若 API 正在运行，保存后等进程重启再刷新即可。未运行时，在 [services/api/](../../services/api/) 执行 [Hono 官方开发命令](https://hono.dev/docs/getting-started/bun)。
 
 ```bash
 bun run dev
