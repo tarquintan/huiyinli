@@ -1,4 +1,6 @@
 import { ButtonAsync } from "@huiyinli/ui/components/button-async";
+import { Field, FieldLabel, FieldSet } from "@huiyinli/ui/components/field";
+import { Input } from "@huiyinli/ui/components/input";
 import { useForm } from "@tanstack/react-form";
 
 type LoginFormProps = {
@@ -20,13 +22,14 @@ export function LoginForm({ pending, onLogin }: LoginFormProps) {
         if (!pending) void form.handleSubmit(); // 点击按钮和按回车走同一条路径
       }}
     >
-      <fieldset disabled={pending} className="grid gap-4 text-left">
+      {/* 请求期间禁用整组控件，FieldSet 自带纵向布局和间距 */}
+      <FieldSet disabled={pending} className="text-left">
         <form.Field name="username">
           {(field) => (
-            <label className="grid gap-1">
-              用户名
-              <input
-                className="border-input bg-background rounded-md border px-3 py-2"
+            <Field>
+              <FieldLabel htmlFor={field.name}>用户名</FieldLabel>
+              <Input
+                id={field.name} // 与标签的 htmlFor 对应，点击标签即可聚焦
                 name={field.name}
                 autoComplete="username"
                 required
@@ -34,16 +37,16 @@ export function LoginForm({ pending, onLogin }: LoginFormProps) {
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)} // 写回表单
               />
-            </label>
+            </Field>
           )}
         </form.Field>
 
         <form.Field name="password">
           {(field) => (
-            <label className="grid gap-1">
-              密码
-              <input
-                className="border-input bg-background rounded-md border px-3 py-2"
+            <Field>
+              <FieldLabel htmlFor={field.name}>密码</FieldLabel>
+              <Input
+                id={field.name}
                 type="password"
                 name={field.name}
                 autoComplete="current-password"
@@ -52,7 +55,7 @@ export function LoginForm({ pending, onLogin }: LoginFormProps) {
                 onBlur={field.handleBlur}
                 onChange={(event) => field.handleChange(event.target.value)}
               />
-            </label>
+            </Field>
           )}
         </form.Field>
 
@@ -63,7 +66,7 @@ export function LoginForm({ pending, onLogin }: LoginFormProps) {
         >
           登录
         </ButtonAsync>
-      </fieldset>
+      </FieldSet>
     </form>
   );
 }
