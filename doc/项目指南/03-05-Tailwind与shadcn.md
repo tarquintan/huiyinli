@@ -388,6 +388,14 @@ bunx --bun shadcn@latest add button
 - 若报 hooks 别名无法解析，检查 UI 包 exports 中的 ./hooks/*，以及两份配置中 aliases.hooks 各自的范围。
 - CLI 可能同时更新 globals.css 或锁文件，检查差异。React 组件的 className 由 Vite 插件和共享主题共同生成样式。
 
+### 生成组件后怎样整理长类名
+
+用 CLI 添加或更新组件后，先看本次改动清单。例如引入 [Field](../../packages/ui/src/components/field.tsx) 时，还要检查它引用的 [Label](../../packages/ui/src/components/label.tsx) 和 [Separator](../../packages/ui/src/components/separator.tsx)。确认 Shell 能从共享包导入组件，保留已有定制内容。
+
+1. 查看 Tailwind 类名提示。对照 [FieldLabel 的聚焦样式](10-开发问题记录.md#issue-050fieldlabel-焦点类名提示)，确认新旧写法生成的选择器条件和样式一致。
+2. 将超过 100 个字符的样式行拆成完整的类名组。[Input](../../packages/ui/src/components/input.tsx) 用 `cn()` 分开基础布局、聚焦、禁用、校验和主题，保留最后的 `className`。[Button](../../packages/ui/src/components/button.tsx) 的 `cva()` 用数组分组，保持各个变体的类名顺序。每组前加中文注释，解释样式在什么条件下生效。
+3. 格式化后单独复查行长。项目的 `bun run fmt:check` 通过时，单个字符串仍可能超过 100 个字符。接着检查 lint、共享包类型、Shell 生产构建和实际交互。
+
 ## 6. 共享异步按钮 ButtonAsync
 
 `packages/ui/src/components/button-async.tsx` 在同目录复用 shadcn 的 `button.tsx`。调用方把请求状态传给 `status`，并决定何时重置。按钮不发请求、不计时，也无须依赖 TanStack Query。原先传入的布尔值 `pending` 已改为组件内从 `status` 推导。
