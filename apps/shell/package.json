@@ -12,6 +12,7 @@
   "dependencies": {
     "@huiyinli/ui": "workspace:*",
     "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-router-devtools": "^1.167.5",
