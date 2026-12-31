@@ -36,7 +36,7 @@
 
 ## 后续计划
 
-当前学习 [06-07 TanStack Query 与统一请求](06-07-Query与统一请求.md)，先在已接入 Query 的健康检查上抽出 JSON 请求函数。后续通知列表和未读数可以复用这个函数。SSE 继续用 EventSource 接收事件。
+[06-07 TanStack Query 与统一请求](06-07-Query与统一请求.md) 已完成。健康检查已接入 [api-client.ts](../../apps/shell/src/lib/api-client.ts)。后续通知列表和未读数可以复用这个函数。SSE 继续用 EventSource 接收事件。
 
 1. 在 React 中接入登录会话、未读数和一个页面级共享的 EventSource。
 2. Shell 接入后，每次 ready 都用 TanStack Query 重新请求未读数和当前通知页。Jotai 只记录连接状态和临时提示。

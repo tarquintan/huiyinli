@@ -7,4 +7,5 @@ flowchart TD
   H --> Q["request/health/index.ts · healthOptions"]
   Q --> K["query-keys.ts · healthKey"]
   Q --> F["records.ts · getHealth"]
-  F -->|需要网络请求时| S["GET /api/health · Vite → Hono"]
+  F -->|传递 signal| J["lib/api-client.ts · requestJson"]
+  J -->|fetch| S["GET /api/health · Vite → Hono"]

@@ -24,7 +24,7 @@ Shell 当前已安装此依赖。继续学习 [06-07 TanStack Query 与统一请
 bun add @tanstack/react-query
 ```
 
-第一次练习在 `main.tsx` 顶层创建 QueryClient，并在 `src/api/health.ts` 定义请求。当前实例位于 [lib/query-client.ts](../../apps/shell/src/lib/query-client.ts)，请求位于 [records.ts](../../apps/shell/src/request/health/records.ts)。
+第一次练习在 `main.tsx` 顶层创建 QueryClient，并在 `src/api/health.ts` 定义请求。当前实例位于 [lib/query-client.ts](../../apps/shell/src/lib/query-client.ts)，[records.ts](../../apps/shell/src/request/health/records.ts) 调用 [api-client.ts](../../apps/shell/src/lib/api-client.ts)，再验证健康数据。
 
 ## 第二次练习：两个组件共用一次健康检查
 
@@ -77,7 +77,7 @@ function ServerTime() {
 
 ### 为什么开发环境有两条 health 记录？
 
-本项目开启 [StrictMode](https://react.dev/reference/react/StrictMode)。开发版首次挂载会额外清理、重建订阅。getHealth 将 [查询取消信号](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation) 传给 fetch，最后一个订阅消失时，未完成的请求被取消，重新订阅后再次发起请求。首次加载时 App 还在显示等待提示，ServerTime 尚未挂载。
+本项目开启 [StrictMode](https://react.dev/reference/react/StrictMode)。开发版首次挂载会额外清理、重建订阅。getHealth 经 requestJson 将 [查询取消信号](https://tanstack.com/query/latest/docs/framework/react/guides/query-cancellation) 传给 fetch，最后一个订阅消失时，未完成的请求被取消，重新订阅后再次发起请求。首次加载时 App 还在显示等待提示，ServerTime 尚未挂载。
 
 实测浏览器首次打开和整页刷新均为一次 net::ERR_ABORTED 加一次 200。页面稳定后点一次「刷新数据」只有一次 200，生产构建预览首屏也只有一次请求。若两条都返回 200，需另查触发来源。浏览器取消不代表服务端一定未收到请求。
 
@@ -101,7 +101,7 @@ function ServerTime() {
 
 ![健康检查的目录与调用关系](图解/03-健康检查调用.png)
 
-[流程图源码](图解/源码/03-健康检查调用.mmd) · [06-07 练习方案，增加统一 JSON 请求后](06-07-Query与统一请求.md#4-看懂成功失败与取消)
+[流程图源码](图解/源码/03-健康检查调用.mmd) · [06-07 健康查询与统一 JSON 请求时序图](06-07-Query与统一请求.md#4-看懂成功失败与取消)
 
 在 apps/shell 下，Vite 的 resolve.alias 用 fileURLToPath 和 import.meta.url 解析 src 的绝对路径。tsconfig.app.json 与 tsconfig.json 用 paths 将 `@/*` 映射到 `./src/*`。导入本应用模块时写成：
 

@@ -2,7 +2,7 @@
 
 [项目目录](README.md) · [上一课，实时通知联动](06-06-RabbitMQ与Redis及SSE联动.md) · [Shell 与 TanStack](03-微前端与TanStack.md#当前-shell-与路径别名) · [V1 进度](08-V1开发与验收.md#当前进度)
 
-**2026-12-30 · 进行中。** [Shell](../../apps/shell/package.json) 已使用 `@tanstack/react-query` 5.108.9。直接在健康检查上练习，无需再次安装依赖、创建 Provider 或登录。以下两处改动留给你手写。
+**2026-12-30 · 已完成。** [Shell](../../apps/shell/package.json) 已使用 `@tanstack/react-query` 5.108.9。健康检查通过 [api-client.ts](../../apps/shell/src/lib/api-client.ts) 请求 JSON。原来的 QueryClient、Provider 和缓存策略保持不变。复验时可以直接看[第 5 节](#5-自己验收)。
 
 ```text
 apps/shell/src/
@@ -26,7 +26,9 @@ apps/shell/src/
 | [use-health.ts](../../apps/shell/src/hooks/use-health.ts)                                                                     | 用 `useQuery(healthOptions())` 订阅数据、加载状态、错误和刷新方法            |
 | [query-keys.ts](../../apps/shell/src/request/health/query-keys.ts)                                                            | 定义缓存键，Query 用键识别一份数据                                           |
 | [request/health/index.ts](../../apps/shell/src/request/health/index.ts)                                                       | 用 `queryOptions` 组织缓存键、查询函数和刷新规则。调用配置函数本身不会发请求 |
-| [records.ts](../../apps/shell/src/request/health/records.ts)                                                                  | 发起请求并校验健康响应。本课把其中通用的 HTTP 步骤移到公共函数               |
+| [records.ts](../../apps/shell/src/request/health/records.ts)                                                                  | 使用公共函数获取健康响应，校验服务状态、名称和时间戳                         |
+
+公共请求层见 [api-client.ts](../../apps/shell/src/lib/api-client.ts)，负责把选项传给 fetch、检查 HTTP 状态和解析 JSON。
 
 ### 缓存和刷新
 
@@ -39,7 +41,7 @@ apps/shell/src/
 
 ## 2. 抽出公共 JSON 请求
 
-先在 [lib 目录](../../apps/shell/src/lib/) 手动新建 `api-client.ts`，把下面内容完整写入。本课使用浏览器自带的 fetch，沿用 [Vite 的 /api 代理](../../apps/shell/vite.config.ts)。
+[api-client.ts](../../apps/shell/src/lib/api-client.ts) 使用浏览器自带的 fetch，沿用 [Vite 的 /api 代理](../../apps/shell/vite.config.ts)。
 
 ```ts
 export async function requestJson<T>(
@@ -64,7 +66,7 @@ export async function requestJson<T>(
 
 ## 3. 让健康检查使用公共函数
 
-修改 [request/health/records.ts](../../apps/shell/src/request/health/records.ts)。保持 `getHealth(signal)` 和返回类型不变。原先的两条 HTTP 注释随逻辑移动到了公共函数。
+[request/health/records.ts](../../apps/shell/src/request/health/records.ts) 保持 `getHealth(signal)` 和返回类型不变。原先的两条 HTTP 注释随逻辑移动到了公共函数。
 
 ```ts
 import { requestJson } from "@/lib/api-client";
@@ -110,7 +112,7 @@ export async function getHealth(
 
 ## 4. 看懂成功、失败与取消
 
-![健康页共享查询与统一 JSON 请求的练习时序图](图解/06-07-健康查询与请求封装.png)
+![健康页共享查询与统一 JSON 请求的时序图](图解/06-07-健康查询与请求封装.png)
 
 [时序图源码](图解/源码/06-07-健康查询与请求封装.mmd)
 
@@ -126,12 +128,16 @@ export async function getHealth(
 
 ## 5. 自己验收
 
-- [ ] 进入 `/health`，能够显示「回音里社区」、在线状态和可读的服务器时间。
-- [ ] 清空 Network 记录，点击一次刷新，只新增一次健康请求，服务器时间更新。
-- [ ] 在 30 秒内通过站内链接去首页再回来，确认没有因为第二次挂载又发一次请求。
-- [ ] 可选练习。对健康请求启用浏览器的请求阻止，保留当前页面并点击刷新。应保留旧时间并出现失败提示。解除阻止，再点击「重试刷新」。不要用全局离线模拟这个分支，Query 可能暂停发送。
-- [ ] 可选练习。模拟慢网，点击刷新后立即切换回首页。观察未完成请求是否被取消，练习结束后恢复网络设置。
+- [x] 进入 `/health`，能够显示「回音里社区」、在线状态和可读的服务器时间。
+- [x] 清空 Network 记录，点击一次刷新，只新增一次健康请求，服务器时间更新。
+- [x] 在 30 秒内通过站内链接去首页再回来，确认没有因为第二次挂载又发一次请求。
+- [x] 可选练习。对健康请求启用浏览器的请求阻止，保留当前页面并点击刷新。应保留旧时间并出现失败提示。解除阻止，再点击「重试刷新」。不要用全局离线模拟这个分支，Query 可能暂停发送。
+- [x] 可选练习。模拟慢网，点击刷新后立即切换回首页。观察未完成请求是否被取消，练习结束后恢复网络设置。
 
-**2026-12-30 · 进行中。** 项目代码已核对 Query 版本、Provider、查询键、健康接口与代理。示例在临时 Shell 副本中通过 TypeScript、Vite 构建、Oxlint 和 Oxfmt。Chrome 使用 Hono 健康响应样本和可控的本机测试响应，验证了同键复用、手动刷新、502 失败与恢复、200 业务失败、错误时间戳和取消请求。工作区业务代码等待手写与验收。
+**2026-12-30 · 项目验收已完成。** 使用工作区源码执行 Shell 构建、Oxlint 和 Oxfmt，均通过。未改动依赖或服务端接口。
+
+- Chrome 通过 Vite 代理连接项目 Hono 健康接口，两端都使用临时本机端口。开发模式首屏出现一次取消、一次 200，单击刷新只增加一次请求。阻止刷新请求时仍显示上次的时间，解除阻止后重试成功。
+- Shell 生产构建使用 Hono 响应样本和可控的本机响应。首次进入后在 30 秒内切回页面，总计只发一次请求。首次收到 502 HTML 时显示 HTTP 状态，刷新失败时保留旧数据。200 但状态异常或时间戳类型错误时，显示「服务状态异常」。慢请求中切回首页后，最后一位订阅者离开，网络请求被取消。
+- 26 次内存模拟调用验证了请求选项、取消信号、顶层与嵌套 JSON、错误状态和解析失败。没有向仓库加入测试脚本。
 
 下一课 06-08 使用 TanStack Form 接入登录表单，再按真实登录接口补充请求体和业务错误处理。
