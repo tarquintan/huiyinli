@@ -6,7 +6,16 @@ function Label({ className, ...props }: React.ComponentProps<"label">) {
     <label
       data-slot="label"
       className={cn(
-        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+        // 标签布局和文字
+        "flex items-center gap-2 text-sm leading-none font-medium select-none",
+
+        // 所在组被禁用
+        "group-data-[disabled=true]:pointer-events-none",
+        "group-data-[disabled=true]:opacity-50",
+
+        // 前面的同级控件被禁用
+        "peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+
         className,
       )}
       {...props}
