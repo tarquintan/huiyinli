@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,11 +31,15 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 并发示例
+    %% @tabs 数据库探测 | Redis 探测 | 连接复用 | *并发检查 | 访问控制
     participant B as Chrome 控制台
     participant H as Hono 健康检查
     participant R as Redis
+    %% @stage 比较两种写法 | 观察 Array.from 是否执行了回调
     alt Array.from 在回调前已结束
         B->>B: 生成四个 undefined
+        %% @warn
         Note over B,R: 回调未执行，0 次 fetch，0 条新连接
     else 把 async 回调传给 Array.from
         B->>H: 4 个并发 GET
@@ -44,3 +48,6 @@ sequenceDiagram
         H-->>B: 4 个 HTTP 200
         Note over B,R: 本机实测，立即再发 4 个请求，复用同一连接
     end
+    %% @stage 核对并发结果 | 同时查看浏览器和后端日志
+    %% @row warn | 四个 undefined | 没发起请求，无法判断连接是否复用
+    %% @row ok | 四个 200 | 从未连接状态开始，后端只打印一次连接建立日志

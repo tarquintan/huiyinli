@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,30 +31,37 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 联合唯一键 | 迁移验收 | 查询用户 | 通知入库 | *幂等验收
     participant Q as RabbitMQ<br/>互动队列
     participant C as 消费者<br/>两次启动
     participant D as PostgreSQL<br/>notifications
+    %% @stage 第一次消费 | 写入成功后暂不确认
     Note over Q,D: 只发布一次点赞事件 E。小明还没有这条通知
-    rect rgb(236,245,255)
+    rect rgb(248, 249, 252)
         Q->>C: 首次投递 E · redelivered = false
         C->>D: 为小明写入事件 E
         D-->>C: 已提交，返回通知 ID N
+        %% @warn
         Note over Q,D: 暂停在 ACK 前。Unacked = 1，查库已有 1 行
-        C->>Q: 按 Ctrl+C 关闭连接，没有 ACK
+        C--xQ: 按 Ctrl+C 关闭连接，没有 ACK
         Q->>Q: 消息回队，Ready = 1
     end
+    %% @stage 第二次消费 | 重投原事件，核对通知 ID
     Note over Q,D: 启动正常消费者，不再发布。通知 N 仍在数据库中
-    rect rgb(233,249,241)
+    rect rgb(248, 249, 252)
         Q->>C: 重投同一个 E · redelivered = true
         C->>D: 再次尝试写入（小明，E）
         D-->>C: 唯一键冲突，跳过插入
-        C->>Q: 确认重复，发送 ACK
+        C-->>Q: 确认重复，发送 ACK
         Note over Q,D: Ready = 0，Unacked = 0。查库仍只有原来的 N
     end
-    rect rgb(255,246,229)
-        Note over Q,D: 对照情形 · 假如第一次没有写入成功
+    %% @stage 对照情形 | 假如第一次没有写入成功
+    rect rgb(248, 249, 252)
         Q->>C: 重投 E，同样会显示 true
         C->>D: 仍然要尝试写入
         D-->>C: 这次成功新增，返回通知 ID
-        C->>Q: 写入成功后发送 ACK
+        C-->>Q: 写入成功后发送 ACK
     end
+    %% @row ok | 上次已提交 | 重投时保留原来的通知 N，不新增行
+    %% @row warn | 上次未提交 | 即使 redelivered 为 true，也要尝试写入

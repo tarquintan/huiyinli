@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,11 +31,14 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 通知列表 | 未读总数 | *批量已读 | 并发更新
     participant B as Apifox<br/>当前账号
     participant H as Hono 路由<br/>route.ts
     participant S as 会话模块<br/>Redis
     participant A as 应用层<br/>markNotificationsRead
     participant D as 持久化层<br/>PostgreSQL
+    %% @stage 确认接收者 | 由会话决定可以更新谁的通知
     B->>H: PATCH /api/notifications/read
     H->>S: getSessionUserId(c)
     Note over H,S: 等待会话校验，接收者由会话确定
@@ -44,10 +47,12 @@ sequenceDiagram
         H-->>B: 401 或 503，未取库
     else 会话有效
         S-->>H: receiverId
+        %% @stage 检查选中的通知 | 每次提交 1 到 20 个 ID
         H->>H: 校验请求体和 ids
         alt 数据不符合约定
             H-->>B: 400、413 或 415，未取库
         else 接收 1 到 20 个通知 ID
+            %% @stage 写入已读时间 | 只统计本次实际更新的记录
             H->>A: receiverId 和 ids
             A->>D: updateReadAt
             Note over A,D: 只更新本人收到、在选中范围内<br/>且 read_at IS NULL 的通知
@@ -57,3 +62,5 @@ sequenceDiagram
             Note over B,H: 原样重发，updatedCount = 0
         end
     end
+    %% @row ok | 本人未读的通知 | 写入已读时间，计入 updatedCount
+    %% @row warn | 已读或属于他人 | 保持原记录，跳过计数

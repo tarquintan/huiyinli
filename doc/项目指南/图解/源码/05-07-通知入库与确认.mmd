@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,34 +31,44 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 联合唯一键 | 迁移验收 | 查询用户 | *通知入库 | 幂等验收
     participant Q as RabbitMQ<br/>互动队列
     participant C as 消费者<br/>interaction.ts
     participant H as 通知模块<br/>saveNotification
     participant D as PostgreSQL<br/>notifications
-    Q-->>C: 投递事件，等待手动确认
+    %% @stage 接收互动事件 | 点赞与评论都交给通知模块
+    Q->>C: 投递事件，等待手动确认
     C->>C: 校验事件及路由键
-    C->>H: 通过点赞或评论处理函数调用，等待结果
+    C->>H: 通过点赞或评论处理函数调用，<br/>等待结果
+    %% @stage 写入通知 | 等待数据库完成
     H->>H: buildNotification 生成通知数据
     H->>D: insertNotification 写入并去重
     Note over C,D: 等待数据库期间，Unacked = 1。去重键为 receiver_id 和 event_id
+    %% @stage 决定是否确认 | 由消费者发送 ACK
     alt 第一次写入成功
-    rect rgb(235,249,243)
+    rect rgb(248, 249, 252)
         D-->>H: 提交成功，返回通知 ID
         H-->>C: notificationId
-        C->>Q: ACK
+        C-->>Q: ACK
     end
     else 已经保存了这一条通知
-    rect rgb(239,246,255)
+    rect rgb(248, 249, 252)
         D-->>H: 同一人、同一事件，跳过写入
         H-->>C: null
-        C->>Q: ACK
+        C-->>Q: ACK
     end
     else 写入失败，例如用户不存在
-    rect rgb(255,247,231)
+    rect rgb(248, 249, 252)
         D-->>H: 写入报错
         H-->>C: Promise 被拒绝
-        C->>Q: 不发 ACK，关闭连接
+        C--xQ: 不发 ACK，关闭连接
+        %% @warn
         Note over Q,C: 未确认消息回队，修复后再启动
     end
     end
+    %% @row ok | 返回通知 ID | 新增成功，正常确认
+    %% @row ok | 返回 null | 通知已存在，正常确认
+    %% @row warn | 抛出异常 | 写入失败，不能当作重复事件处理
+    %% @warn
     Note over Q,D: 开启 DEMO_PAUSE_BEFORE_ACK=1 时，两条成功路径都在 ACK 前暂停

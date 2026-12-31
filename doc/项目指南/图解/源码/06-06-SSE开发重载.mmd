@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,16 +31,21 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 开发模式对照
+    %% @tabs 建立连接 | 已读同步 | 跨进程推送 | *开发重载 | 断线补齐
     participant B as Chrome<br/>已打开的标签页
     participant A as Hono API<br/>SSE 连接表
     participant R as Redis<br/>通知频道
+    %% @stage 保留已打开的页面 | 不手动刷新浏览器
     B->>A: 建立连接并登记
     A-->>B: ready
     Note over B,R: 保存一份已导入的后端文件
+    %% @stage 对比两种重载方式 | 观察保存代码后的下一条通知
     alt 原来使用 --hot
         Note over A: 模块重新执行，生成新 Map
         A-->>B: 旧流仍然发送 heartbeat
-        R-->>A: 新订阅收到点赞提醒
+        R->>A: 新订阅收到点赞提醒
+        %% @warn
         Note over B,A: 在新 Map 中找不到旧连接，旧页没有收到提醒
     else 现在使用 --watch
         A--xB: 进程重启，旧流断开
@@ -50,6 +55,8 @@ sequenceDiagram
         A-->>B: ready
         B->>A: 重新查询未读数
         A-->>B: 返回当前总数
-        R-->>A: 收到下一条点赞提醒
-        A-->>B: post.liked
+        R->>A: 收到下一条点赞提醒
+        A->>B: post.liked
     end
+    %% @row warn | --hot | 旧流仍有心跳，新连接表却找不到它
+    %% @row ok | --watch | 浏览器重新建连，在新进程登记后恢复推送

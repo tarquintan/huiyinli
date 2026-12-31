@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>回音里社区 · 时序图导出</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f5f6f8;
+        color: #1c1f23;
+        font: 15px system-ui;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        padding: 16px 4%;
+        background: white;
+        border-bottom: 1px solid #e5e7ec;
+      }
+      h1 {
+        margin: 0 auto 0 0;
+        font-size: 18px;
+      }
+      button,
+      ::file-selector-button {
+        font: inherit;
+        background: #254fa7;
+        color: #fff;
+        border-radius: 8px;
+        border: 0;
+        padding: 9px 16px;
+        cursor: pointer;
+      }
+      ::file-selector-button {
+        color: #214a92;
+        background: #f0f3fa;
+        margin-right: 12px;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      main {
+        width: 92%;
+        max-width: 1280px;
+        margin: 24px auto;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>回音里社区 · 时序图导出</h1>
+      <input id="source" type="file" accept=".mmd" aria-label="选择时序图源码" />
+      <button id="save" disabled>保存 PNG</button>
+    </header>
+    <main>
+      <p id="status" role="status">
+        选择「源码」中的时序图，例如 04-09-并发注册.mmd。文件只在本机处理。
+      </p>
+      <canvas hidden></canvas>
+    </main>
+    <script>
+      const canvas = document.querySelector("canvas");
+      const ctx = canvas.getContext("2d");
+      const picker = document.querySelector("#source");
+      const save = document.querySelector("#save");
+      const statusText = document.querySelector("#status");
+
+      // 只读取指南用到的 Mermaid 子集。遇到不认识的消息就停止，避免漏画。
+      function parseSequence(source) {
+        const title = source.match(/^title:\s*(.+)$/m)?.[1]?.trim();
+        const lines = source.split(/\r?\n/).map((line) => line.trim());
+        const start = lines.indexOf("sequenceDiagram");
+        if (!title || start < 0) throw new Error("请检查标题 title 和 sequenceDiagram 声明。");
+        const actors = new Map();
+        const items = [];
+        const stack = [];
+        let context,
+          tabs,
+          warning = false;
+        const add = (type, info) => items.push({ type, ...info });
+        for (const line of lines.slice(start + 1)) {
+          if (!line) continue;
+          const parts = line.split(/\s*\|\s*/);
+          const key = line.split(/\s+/, 1)[0];
+          const label = line.slice(key.length).trim();
+          const participant = line.match(/^participant (\w+) as (.+)$/);
+          const arrow = line.match(/^(\w+)(->>|-->>|--x)(\w+):\s*(.+)$/);
+          const note = line.match(/^Note over (\w+)(?:,(\w+))?:\s*(.+)$/);
+          if (warning && !note) throw new Error("@warn 后需要紧跟 Note over。");
+          if (participant) {
+            if (actors.has(participant[1])) throw new Error("参与方重复声明「" + line + "」。");
+            actors.set(participant[1], participant[2]);
+          } else if (line.startsWith("%% @context ")) {
+            context = line.slice(12).trim();
+          } else if (line.startsWith("%% @tabs ")) {
+            tabs = line.slice(9).split(/\s*\|\s*/);
+          } else if (line.startsWith("%% @stage ") && parts.length === 2) {
+            add("stage", { name: parts[0].slice(10), hint: parts[1] });
+          } else if (line === "%% @warn") {
+            warning = true;
+          } else if (/^%% @row (ok|warn)$/.test(parts[0]) && parts.length === 3) {
+            if (items.at(-1)?.type !== "table") add("table", { rows: [] });
+            items
+              .at(-1)
+              .rows.push({ warn: parts[0].endsWith("warn"), name: parts[1], result: parts[2] });
+          } else if (line.startsWith("%%") && !line.startsWith("%% @")) {
+            continue;
+          } else if (arrow) {
+            const [, from, style, to, text] = arrow;
+            add("arrow", { from, to, style, text });
+          } else if (note) {
+            const [, from, to = from, text] = note;
+            add("note", { from, to, text, warning });
+            warning = false;
+          } else if (["alt", "opt", "loop", "rect"].includes(key)) {
+            stack.push(key);
+            if (key !== "rect") add("branch", { key, label });
+          } else if (key === "else" && stack.at(-1) === "alt") {
+            add("branch", { key, label });
+          } else if (key === "end" && stack.length) {
+            if (stack.pop() !== "rect") add("end");
+          } else {
+            throw new Error("请检查语法，当前导出页无法处理「" + line + "」。");
+          }
+        }
+        if (stack.length || warning) throw new Error("请补齐 end 或警示说明。");
+        if (
+          !context ||
+          tabs?.filter((tab) => tab.startsWith("*")).length !== 1 ||
+          actors.size < 2 ||
+          items[0]?.type !== "stage"
+        ) {
+          throw new Error("请检查 @context、@tabs 的选中项、参与方和首个 @stage。");
+        }
+        return { title, context, tabs, actors, items };
+      }
+
+      const ink = "#1c1f23",
+        muted = "#515356",
+        blue = "#2654ad",
+        gray = "#7f8083";
+      const pale = "#f0f3fa",
+        edge = "#b4c4f4",
+        rust = "#945026",
+        peach = "#fff4ec";
+      const font = (size) =>
+        "500 " + size + 'px "PingFang SC", "Microsoft YaHei", system-ui, sans-serif';
+      function width(text, size) {
+        ctx.font = font(size);
+        return ctx.measureText(text).width;
+      }
+
+      // 先在标点、单词或汉字处换行，保留源码里指定的换行。
+      function wrap(text, max, size) {
+        const lines = [];
+        for (const paragraph of text.split(/<br\s*\/?>/i)) {
+          let line = "";
+          for (const word of paragraph.match(/[\w./:@$=-]+|./gu) || []) {
+            if (line && width(line + word, size) > max && !/^[，。、？！：）]/.test(word)) {
+              lines.push(line.trim());
+              line = "";
+            }
+            line += word;
+          }
+          lines.push(line.trim());
+        }
+        return lines;
+      }
+
+      function renderSequence(source, filename) {
+        const { title, context, tabs, actors, items } = parseSequence(source);
+        const W = Math.max(1250, actors.size * 250);
+        const L = 36,
+          R = W - L,
+          center = W / 2;
+        const span = (R - L) / actors.size;
+        const boxWidth = Math.min(224, span - 24);
+        const gap = (R - L - boxWidth) / (actors.size - 1);
+        const positions = new Map(
+          [...actors.keys()].map((id, i) => [id, L + boxWidth / 2 + i * gap]),
+        );
+        const xOf = (key) => {
+          if (!positions.has(key)) throw new Error("未声明参与方 " + key);
+          return positions.get(key);
+        };
+        // 先计算高度，再按背景、生命线和正文的顺序绘制，长图不截断。
+        const background = [],
+          content = [];
+        const box = (x, y, w, h, r, fill, border) =>
+          content.push(() => {
+            ctx.beginPath();
+            ctx.roundRect(x, y, w, h, r);
+            ctx.fillStyle = fill;
+            ctx.fill();
+            if (border) {
+              ctx.strokeStyle = border;
+              ctx.lineWidth = 1;
+              ctx.stroke();
+            }
+          });
+        const line = (x, y, X, Y, color, stroke = 1, dash = [], layer = content) =>
+          layer.push(() => {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(X, Y);
+            ctx.lineWidth = stroke;
+            ctx.strokeStyle = color;
+            ctx.setLineDash(dash);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          });
+        function label(text, x, y, size = 20, color = ink, align = "center", max = W) {
+          const length = width(text, size);
+          const left = x - (align === "left" ? 0 : align === "right" ? length : length / 2);
+          if (length > max || left < 8 || left + length > W - 8)
+            throw new Error("请缩短文字或添加 <br/> 分行「" + text + "」。");
+          content.push(() => {
+            ctx.font = font(size);
+            ctx.fillStyle = color;
+            ctx.textBaseline = "middle";
+            ctx.textAlign = align;
+            ctx.fillText(text, x, y);
+          });
+        }
+        function arrow(start, end, y, style, legend = false) {
+          const cross = style === "--x";
+          const color = cross ? rust : style === "->>" ? blue : gray;
+          const side = Math.sign(end - start);
+          if (!legend) box(start - 4, y - 4, 8, 8, 4, color);
+          line(start, y, end - side * (cross ? 7 : 10), y, color, 2, style === "->>" ? [] : [6, 4]);
+          if (cross) {
+            line(end - 5, y - 5, end + 5, y + 5, rust, 2);
+            line(end - 5, y + 5, end + 5, y - 5, rust, 2);
+          } else {
+            content.push(() => {
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.moveTo(end, y);
+              ctx.lineTo(end - side * 11, y - 5);
+              ctx.lineTo(end - side * 11, y + 5);
+              ctx.fill();
+            });
+          }
+        }
+        const heading = title
+          .replace(/^回音里\s*·\s*\d+(?:-\d+)?(?: [上下])?\s+/, "")
+          .replace(/（(?:本课目标|练习目标|练习|目标|设计草案|当前实现|单进程实现)）$/, "");
+        const hasBreak = items.some((item) => item.style === "--x");
+        const legendX = R - (hasBreak ? 455 : 350);
+        label(heading, L, 49, 26, ink, "left", legendX - L - 12);
+        arrow(legendX, legendX + 36, 49, "->>", true);
+        label("请求", legendX + 46, 49, 19, muted, "left");
+        arrow(legendX + 142, legendX + 106, 49, "-->>", true);
+        label("返回", legendX + 152, 49, 19, muted, "left");
+        if (hasBreak) {
+          arrow(legendX + 211, legendX + 244, 49, "--x", true);
+          label("断开", legendX + 259, 49, 19, muted, "left");
+        }
+        content.push(() => {
+          ctx.save();
+          ctx.translate(R - 108, 49);
+          ctx.rotate(Math.PI / 4);
+        });
+        box(-7, -7, 14, 14, 3, peach, "#b36d43");
+        content.push(() => ctx.restore());
+        label("额外限制", R - 90, 49, 19, muted, "left");
+        const tabWidth = (R - L + 8) / tabs.length;
+        tabs.forEach((tab, i) => {
+          const selected = tab.startsWith("*");
+          const x = L + i * tabWidth;
+          if (selected) box(x, 89, tabWidth - 8, 45, 23, "#ebebec");
+          label(
+            tab.replace(/^\*/, ""),
+            x + tabWidth / 2 - 4,
+            111,
+            19,
+            selected ? ink : "#85888c",
+            "center",
+            tabWidth - 16,
+          );
+        });
+        const top = 156,
+          bottom = top + 64;
+        for (const [id, name] of actors) {
+          const x = xOf(id);
+          box(x - boxWidth / 2, top, boxWidth, 64, 14, pale, edge);
+          const lines = name.split(/<br\s*\/?>/i);
+          if (lines.length > 2) throw new Error("参与方名称最多两行。");
+          lines.forEach((s, i) =>
+            label(
+              s,
+              x,
+              top + (lines.length === 1 ? 32 : 20 + i * 25),
+              i ? 17 : 20,
+              i ? muted : ink,
+              "center",
+              boxWidth - 8,
+            ),
+          );
+        }
+
+        let y = bottom,
+          stage = 0;
+        const branches = [];
+        for (const item of items) {
+          if (item.type === "stage") {
+            y += stage ? 18 : 14;
+            box(L, y, R - L, 46, 10, "#f5f6f6");
+            label(String(++stage).padStart(2, "0"), L + 16, y + 23, 19, "#214c96", "left");
+            label(item.name, L + 54, y + 23, 20, ink, "left", R - L - width(item.hint, 19) - 100);
+            label(item.hint, R - 16, y + 23, 19, muted, "right");
+            y += 50;
+          } else if (item.type === "arrow") {
+            const a = xOf(item.from),
+              b = xOf(item.to),
+              self = a === b;
+            const side = a > center ? -1 : 1;
+            const lines = wrap(item.text, Math.max(gap, Math.abs(a - b), 312) - 12, 20);
+            const turn =
+              a + side * Math.min(gap * 0.83, Math.max(132, ...lines.map((s) => width(s, 20))));
+            const mid = (a + (self ? turn : b)) / 2;
+            y += 12;
+            for (const s of lines) {
+              const w = width(s, 20);
+              box(mid - w / 2 - 6, y, w + 12, 25, 3, "#fff");
+              label(
+                s,
+                mid,
+                y + 12,
+                20,
+                item.style === "--x" ? rust : item.style === "-->>" ? muted : ink,
+              );
+              y += 25;
+            }
+            y += 7;
+            if (self) {
+              box(a - 4, y - 4, 8, 8, 4, blue);
+              line(a, y, turn, y, blue, 2);
+              line(turn, y, turn, y + 18, blue, 2);
+              y += 18;
+              arrow(turn, a, y, item.style, true);
+            } else {
+              arrow(a, b, y, item.style);
+            }
+            y += 8;
+          } else if (item.type === "note") {
+            const mid = (xOf(item.from) + xOf(item.to)) / 2;
+            const lines = wrap(item.text, R - L - 220, 20);
+            const w = Math.max(...lines.map((s) => width(s, 20))) + 48;
+            const x = Math.max(L + 52, Math.min(mid - w / 2, R - w - 52));
+            y += 12;
+            box(
+              x,
+              y,
+              w,
+              29 * lines.length + 22,
+              12,
+              item.warning ? peach : pale,
+              item.warning ? "#ffb38a" : edge,
+            );
+            lines.forEach((s, i) =>
+              label(s, x + w / 2, y + 25 + i * 29, 20, item.warning ? rust : i ? muted : ink),
+            );
+            y += 29 * lines.length + 26;
+          } else if (item.type === "table") {
+            const x = L + 65,
+              w = R - L - 130,
+              left = Math.max(304, ...item.rows.map((r) => width(r.name, 20) + 36));
+            y += 12;
+            const start = y;
+            item.rows.forEach((row, i) => {
+              const result = wrap(row.result, w - left - 52, 20);
+              const h = 50 + (result.length - 1) * 26;
+              box(x, y, w, h, 14, "#fff");
+              box(
+                x,
+                y,
+                left,
+                h,
+                [i ? 0 : 14, 0, 0, i === item.rows.length - 1 ? 14 : 0],
+                row.warn ? peach : pale,
+              );
+              if (i) line(x, y, x + w, y, "#ebedf0");
+              label(row.name, x + 17, y + h / 2, 20, row.warn ? rust : "#214c96", "left");
+              result.forEach((s, j) =>
+                label(s, x + left + 17, y + 25 + j * 26, 20, ink, "left", w - left - 20),
+              );
+              y += h;
+            });
+            const yTable = y;
+            content.push(() => {
+              ctx.beginPath();
+              ctx.roundRect(x, start, w, yTable - start, 14);
+              ctx.lineWidth = 1;
+              ctx.strokeStyle = "#ebedf0";
+              ctx.stroke();
+            });
+            y += 4;
+          } else if (item.type === "branch") {
+            if (item.key !== "else") branches.push({ start: y + 28, index: 0 });
+            // 同级选一条路径。嵌套分支沿用外层编号，避免和“请求 A、B”混淆。
+            if (item.key === "alt" || item.key === "else") branches.at(-1).index++;
+            const prefix =
+              { loop: "循环", opt: "可选" }[item.key] ||
+              "分支 " +
+                branches
+                  .map((b) => b.index)
+                  .filter(Boolean)
+                  .join(".");
+            const tagWidth = Math.max(80, width(prefix, 17) + 24);
+            const x = L + 12 * (branches.length - 1);
+            y += 10;
+            const rule = y + 18;
+            line(x, rule, R, rule, "#d8dce3", 1, [4, 4]);
+            box(x, rule - 16, tagWidth, 32, 8, "#eef2fa");
+            label(prefix, x + tagWidth / 2, rule, 17, "#214c96");
+            box(x + tagWidth, rule - 16, width(item.label, 18) + 24, 32, 0, "#fff");
+            label(item.label, x + tagWidth + 12, rule, 18, muted, "left");
+            y += 36;
+          } else if (item.type === "end") {
+            const { start } = branches.pop();
+            const x = L + 12 * branches.length;
+            line(x, start, x, y, "#d8dce3", 1, [], background);
+            line(x, y, x + 12, y, "#d8dce3", 1, [], background);
+            y += 4;
+          }
+        }
+        y += 18;
+        for (const x of positions.values()) {
+          line(x, bottom, x, y, "#c9cbce", 1, [3, 2], background);
+          box(x - 5, y - 5, 10, 10, 5, "#c8c9cb");
+        }
+        const number = filename.match(/^\d+(?:-\d+)?/)?.[0] || "";
+        label(
+          ["回音里社区", number, tabs.find((s) => s.startsWith("*")).slice(1)]
+            .filter(Boolean)
+            .join(" · "),
+          L,
+          y + 41,
+          18,
+          muted,
+          "left",
+        );
+        label(context, R, y + 41, 18, muted, "right");
+        canvas.width = W * 2;
+        canvas.height = (y + 75) * 2;
+        ctx.scale(2, 2);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, W, y + 75);
+        for (const draw of [...background, ...content]) draw();
+        return stage;
+      }
+
+      picker.onchange = async () => {
+        save.disabled = true;
+        canvas.hidden = true;
+        const file = picker.files[0];
+        if (!file) return;
+        try {
+          const count = renderSequence(await file.text(), file.name);
+          canvas.hidden = false;
+          save.disabled = false;
+          statusText.textContent =
+            count +
+            " 个阶段 · " +
+            canvas.width +
+            " × " +
+            canvas.height +
+            " px · 核对后将 PNG 放到「图解」目录。";
+        } catch (error) {
+          statusText.textContent = error.message;
+        }
+      };
+      save.onclick = () => {
+        const link = document.createElement("a");
+        link.download = picker.files[0].name.replace(/\.mmd$/i, "") + ".png";
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      };
+    </script>
+  </body>
+</html>

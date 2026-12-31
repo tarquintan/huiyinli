@@ -4,15 +4,15 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
     noteBkgColor: '#FFFFFF'
     noteBorderColor: '#B9CBE4'
-    noteTextColor: '#173959'
+    noteTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 22
@@ -27,26 +27,32 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 早期实现
+    %% @tabs 连接池 | *数据库工厂 | 首次探测 | 复用检查 | 统一连接
     participant S as API 工作区<br/>终端内验证
     participant M as @huiyinli/db<br/>src/index.ts
     participant C as Drizzle 实例<br/>Postgres.js 客户端
     participant P as Docker<br/>PostgreSQL
-    rect rgb(236,244,255)
+    %% @stage 创建数据库实例 | 调用工厂时才读取配置
+    rect rgb(248, 249, 252)
         S->>M: 导入 createDatabase
         S->>M: 调用 createDatabase()
+        %% @warn
         Note over S,M: 此时读取环境变量，缺少密码就抛错并停止
         M->>C: 创建客户端和 Drizzle 实例
         C-->>M: 返回实例
         M-->>S: 直接返回 db
         Note over C,P: 此时还没有发出查询
     end
-    rect rgb(235,250,244)
+    %% @stage 执行第一次查询 | 等待 PostgreSQL 返回结果
+    rect rgb(248, 249, 252)
         S->>C: 等待 db.execute() 返回
         C->>P: 建立连接，执行 SELECT 1 AS ok
         P-->>C: 返回结果或报告错误
         C-->>S: 成功时读取 result.ok，失败时抛错
     end
-    rect rgb(255,246,227)
+    %% @stage 关闭连接池 | 短脚本在查询结束后释放资源
+    rect rgb(248, 249, 252)
         S->>C: finally 中等待 db.$client.end()
         C->>P: 关闭已打开的连接
         C-->>S: 释放完成，验证进程退出

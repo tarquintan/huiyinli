@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,25 +31,30 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 早期实现
+    %% @tabs 联合唯一键 | 迁移验收 | *查询用户 | 通知入库 | 幂等验收
     participant S as 发布脚本<br/>点赞或评论
     participant D as PostgreSQL<br/>users
     participant Q as RabbitMQ<br/>互动队列
     participant C as 上半课消费者<br/>打印并确认
+    %% @stage 查询两个练习账号 | 用用户名区分操作者与接收者
     S->>D: 按两个用户名查询
     Note over S,D: 等待查询，只取 username 和 id
+    %% @stage 决定是否发布 | 两个账号都存在才继续
     alt 找到小红与小明
-    rect rgb(235,249,243)
+    rect rgb(248, 249, 252)
         D-->>S: 返回两位用户
         S->>S: 小红为 actorId<br/>小明为 receiverId
         S->>Q: 发布带两个 UUID 的事件
         Q-->>S: 发布确认
-        Q-->>C: 投递同一个 eventId
+        Q->>C: 投递同一个 eventId
         C->>C: 校验并打印两个 UUID
-        C->>Q: 正常模式下手动 ACK
+        C-->>Q: 正常模式下手动 ACK
     end
     else 缺少用户或查询失败
-    rect rgb(255,247,231)
+    rect rgb(248, 249, 252)
         D-->>S: 缺少记录或查询报错
+        %% @warn
         Note over S,D: 停止本次发布，检查练习账号和数据库
     end
     end

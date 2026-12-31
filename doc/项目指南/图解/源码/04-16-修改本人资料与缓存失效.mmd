@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,19 +31,25 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 当前实现
+    %% @tabs Redis 会话 | 公开资料 | *修改资料 | 并发回填
     participant C as 客户端
     participant H as Hono
     participant R as Redis
     participant P as PostgreSQL
-    rect rgb(244,248,255)
+    %% @stage 确认账号和字段 | 只修改当前用户的资料
+    rect rgb(248, 249, 252)
         C->>H: PATCH /api/users/me
         H->>R: GET 会话键
         R-->>H: 返回当前 userId
+        %% @warn
         Note over C,R: 会话失效返回 401，无法验证会话返回 503，均不更新资料
         H->>H: 只接受允许修改的字段
     end
-    rect rgb(240,251,246)
+    %% @stage 提交更新后删除缓存 | 数据库提交后才能删除旧值
+    rect rgb(248, 249, 252)
         H->>P: 按 userId 执行 UPDATE … RETURNING
+        %% @warn
         Note over H,P: 等待本条语句提交成功。更新报错时停止，不删除缓存
         P-->>H: 返回更新后的四个公开字段
         H->>R: DEL user:{userId}
@@ -51,11 +57,15 @@ sequenceDiagram
             R-->>H: 删除成功或原本就没有缓存
             H-->>C: 200 · 新资料 · OK
         else 未收到删除确认
+            %% @warn
             Note over H,R: Redis 异常，数据库已提交
             H-->>C: 200 · 新资料 · UNKNOWN
         end
     end
-    rect rgb(255,248,236)
+    %% @row ok | OK | 更新已提交，缓存已删除或原本不存在
+    %% @row warn | UNKNOWN | 更新已提交，缓存是否删除仍需核实
+    %% @stage 连续查询两次 | 第一次回填，第二次命中
+    rect rgb(248, 249, 252)
         Note over C,P: 删除成功后，依次查询同一用户的公开资料
         C->>H: GET /api/users/:id
         H->>R: HMGET 资料字段

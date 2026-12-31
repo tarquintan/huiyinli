@@ -1,22 +1,22 @@
 ---
-title: 回音里 · 05-04　双终端练习 · 两次 false 之后，哪条消息会重投？
+title: 回音里 · 05-04　两次 false 之后，哪条消息会重投？
 config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,26 +31,34 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 消息路由 | 两种确认 | 互动分发 | 消息重投 | *双终端
     participant L as 左侧终端<br/>跳过 ACK
     participant Q as RabbitMQ<br/>notification.interaction
     participant R as 右侧终端<br/>正常 ACK
-    rect rgb(255,247,231)
+    %% @stage 左侧暂停确认 | 事件 A 首次投递
+    rect rgb(248, 249, 252)
         L->>Q: 发布点赞 A
         L->>Q: 启动消费者，prefetch = 1
-        Q-->>L: A 首次投递，redelivered = false
+        Q->>L: A 首次投递，redelivered = false
+        %% @warn
         Note over L,Q: A 已打印，尚未确认。左侧暂时不能再接收新消息
     end
-    rect rgb(239,246,255)
+    %% @stage 右侧确认新事件 | 事件 B 也是首次投递
+    rect rgb(248, 249, 252)
         R->>Q: 又发布一条点赞 B
         R->>Q: 启动另一个消费者
-        Q-->>R: B 首次投递，redelivered = false
-        R->>Q: 确认 B
+        Q->>R: B 首次投递，redelivered = false
+        R-->>Q: 确认 B
     end
-    Note over L,R: 截图中的状态 · 两个消费者，只有 A 在等 ACK
-    rect rgb(237,250,244)
-        L->>Q: 只在左侧按 Ctrl+C
+    Note over L,R: 两个消费者都已启动，只有 A 在等 ACK
+    %% @stage 断开左侧连接 | 右侧保持订阅
+    rect rgb(248, 249, 252)
+        L--xQ: 只在左侧按 Ctrl+C
         Q->>Q: A 重新入队
-        Q-->>R: A 再次投递，redelivered = true
-        R->>Q: 确认 A
+        Q->>R: A 再次投递，redelivered = true
+        R-->>Q: 确认 A
         Note over Q,R: 右侧第二次收到的 ID 与左侧相同
     end
+    %% @row ok | 两个不同事件 | A 和 B 的 ID 不同，首次投递时 redelivered 都是 false
+    %% @row ok | 同一事件重投 | 右侧收到的 A 与左侧 ID 相同，redelivered 变为 true

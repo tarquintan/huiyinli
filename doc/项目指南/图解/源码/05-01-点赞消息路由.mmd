@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,26 +31,29 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs *消息路由 | 两种确认 | 互动分发 | 消息重投 | 双终端
     participant P as 管理页 · 发布
     participant E as 交换机<br/>huiyinli.events
     participant Q as 队列<br/>notification.interaction
     participant G as 管理页 · 取消息
+    %% @stage 测试匹配的路由键 | 点赞事件进入队列
     Note over E,Q: 先建立一条绑定，规则为 post.liked
-    rect rgb(242,247,255)
-        Note over P,Q: ① 点赞事件匹配绑定，进入队列
+    rect rgb(248, 249, 252)
         P->>E: 路由键 post.liked
         E->>Q: 匹配 post.liked
         E-->>P: 已路由
         Note over Q,G: 等统计刷新，Ready 从 0 变为 1
     end
-    rect rgb(255,247,233)
-        Note over P,Q: ② 保持消息体不变，只换路由键
+    %% @stage 测试未匹配的路由键 | 消息体保持不变
+    rect rgb(248, 249, 252)
         P->>E: 路由键 post.created
         E-->>P: 没有匹配的绑定
+        %% @warn
         Note over Q,G: 没有新消息入队，Ready 仍为 1
     end
-    rect rgb(239,251,245)
-        Note over Q,G: ③ 取同一条消息两次，观察确认方式
+    %% @stage 比较两种取消息的方式 | 两次都取同一条点赞消息
+    rect rgb(248, 249, 252)
         G->>Q: 第一次取 1 条，选择重新入队
         Q-->>G: evt_lab_001
         Note over Q,G: 消息重新入队，Ready 仍为 1

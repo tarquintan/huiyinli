@@ -1,14 +1,43 @@
+---
+title: 回音里 · 09　用 Outbox 可靠投递点赞事件
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+  sequence:
+    mirrorActors: false
+    actorMargin: 90
+    width: 158
+    height: 54
+---
 sequenceDiagram
+    %% @context V2 目标架构
+    %% @tabs 断线补齐 | 公共聊天室 | *可靠投递
     participant P0 as 动态服务
     participant P1 as PostgreSQL
     participant P2 as 发布任务
     participant P3 as RabbitMQ
     participant P4 as 通知服务
+    %% @stage 保存点赞和待发事件 | 同一事务内一起提交
     P0->>P1: 同事务写两表
+    %% @stage 发布待发事件 | 确认路由成功和发布成功后再标记
     P2->>P1: 读取待发事件
-    P1->>P2: 返回事件
+    P1-->>P2: 返回事件
     P2->>P3: 发布事件
-    P3->>P2: 确认发布
+    P3-->>P2: 确认发布
     P2->>P1: 标记已发送
+    %% @stage 确认消费结果 | 消费确认与发布确认彼此独立
     P3->>P4: 投递事件
-    P4->>P3: 幂等落库后 ACK
+    P4-->>P3: 幂等落库后 ACK
+    %% @row warn | 没有路由到队列 | 保留待发状态，修复路由后再发布
+    %% @row warn | 确认后、标记前中断 | 重启后可能再次发布，保持原有事件 ID
+    %% @row ok | 重复投递 | 按接收者和事件 ID 去重，只生成一条通知

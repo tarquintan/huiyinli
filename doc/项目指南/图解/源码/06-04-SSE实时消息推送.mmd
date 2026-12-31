@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,10 +31,13 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs *建立连接 | 已读同步 | 跨进程推送 | 开发重载 | 断线补齐
     participant B as Chrome<br/>EventSource
     participant H as Hono 路由<br/>GET /api/events
     participant R as 会话模块<br/>Redis
     participant S as Hono 事件流<br/>streamSSE
+    %% @stage 验证会话 | 认证失败时直接返回 JSON
     B->>H: 发起一次 GET 请求
     H->>R: getSessionUserId(c)
     Note over H,R: 每次建连时验证会话，通过后开流
@@ -46,6 +49,7 @@ sequenceDiagram
         H-->>B: 503 · JSON，未开流
     else 会话有效
         R-->>H: 用户 ID
+        %% @stage 推送就绪事件与心跳 | 同一条连接持续接收事件
         H->>S: 开始流式响应
         H-->>B: 200 · text/event-stream
         S-->>B: ready · 回音里已连接
@@ -53,15 +57,17 @@ sequenceDiagram
             Note over S: 等待 3 秒，检查是否已断开
             S-->>B: heartbeat · 1、2、3 …
         end
+        %% @stage 处理断开 | 是否重连取决于断开原因
         alt 客户端主动结束
             B--xS: close() 关闭连接
             Note over S: onAbort 记录断开<br/>循环退出，停止写入
+            %% @warn
             Note over B: CLOSED = 2<br/>不再自动重连
         else 传输中断且允许重试
             S--xB: 连接中断
             Note over B: CONNECTING = 0<br/>等待浏览器自动重试
             B->>H: 重新 GET /api/events
             Note over H,R: 再次检查会话
-            H-->>B: 有效则再次收到 ready，过期则 401
+            H-->>B: 有效则再次收到 ready，<br/>过期则 401
         end
     end

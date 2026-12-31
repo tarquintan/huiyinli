@@ -1,12 +1,38 @@
+---
+title: 回音里 · 06　从建立 SSE 连接到断线补齐
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+  sequence:
+    mirrorActors: false
+    actorMargin: 90
+    width: 158
+    height: 54
+---
 sequenceDiagram
+    %% @context 目标架构
+    %% @tabs 建立连接 | 已读同步 | 跨进程推送 | 开发重载 | *断线补齐
     participant P0 as 浏览器 Shell
     participant P1 as 通知服务
     participant P2 as PostgreSQL
+    %% @stage 建立通知连接 | 每个标签页各自建立一条事件流
     P0->>P1: 登录后建立 SSE
-    P1->>P0: 连接已就绪
+    P1-->>P0: 连接已就绪
+    %% @stage 读取初始数据 | 连接就绪后再查询
     P0->>P1: 查询通知与未读数
     P1->>P2: 按当前用户查询
-    P2->>P1: 返回已保存的通知
-    P1->>P0: 返回列表与未读数
+    P2-->>P1: 返回已保存的通知
+    P1-->>P0: 返回列表与未读数
+    %% @stage 更新并补齐数据 | 重连后以数据库记录为准
     P1->>P0: 在线期间推送新事件
     P0->>P1: 断线重连后再次查询

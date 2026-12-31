@@ -1,12 +1,37 @@
+---
+title: 回音里 · 04　用户资料缓存未命中时如何查询
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+  sequence:
+    mirrorActors: false
+    actorMargin: 90
+    width: 158
+    height: 54
+---
 sequenceDiagram
+    %% @context 缓存示例
+    %% @tabs *查询资料 | 缓存命中 | 修改资料 | 并发回填
     participant P0 as 浏览器
     participant P1 as 用户服务
     participant P2 as Redis
     participant P3 as PostgreSQL
+    %% @stage 查询用户缓存 | 以未命中为例
     P0->>P1: 请求用户资料
     P1->>P2: 查询用户缓存
-    P2->>P1: 缓存未命中
+    P2-->>P1: 缓存未命中
+    %% @stage 回源并写入缓存 | 数据库只返回公开字段
     P1->>P3: 按用户 ID 查询公开字段
-    P3->>P1: 返回用户资料
+    P3-->>P1: 返回用户资料
     P1->>P2: 写入缓存并设置 TTL
-    P1->>P0: 返回资料
+    P1-->>P0: 返回资料

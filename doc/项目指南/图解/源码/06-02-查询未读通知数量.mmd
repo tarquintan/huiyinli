@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,11 +31,14 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 当前实现
+    %% @tabs 通知列表 | *未读总数 | 批量已读 | 并发更新
     participant B as 浏览器
     participant H as Hono 通知路由<br/>requireReceiver
     participant S as 会话模块<br/>Redis
     participant A as 通知应用层<br/>getUnreadCount
     participant D as 持久化层<br/>count-unread.ts
+    %% @stage 验证登录会话 | 只允许查询自己的未读数
     B->>H: GET /api/notifications/unread
     H->>S: getSessionUserId(c)
     Note over H,S: 等待会话结果，尚未取库
@@ -48,6 +51,7 @@ sequenceDiagram
     else 会话有效
         S-->>H: 当前用户的 receiverId
         Note over H,S: 通过校验，才进入计数路由
+        %% @stage 统计全部未读 | 不受列表 20 条上限影响
         H->>A: getUnreadCount(receiverId)
         A->>D: countUnreadNotifications
         Note over A,D: PostgreSQL 按接收者和 read_at IS NULL 筛选<br/>COUNT(*) 统计全部，不取列表
@@ -56,3 +60,5 @@ sequenceDiagram
         H-->>B: 200 · data.unreadCount
     end
     Note over B,H: 响应不缓存，查询不改变已读状态
+    %% @row ok | 计数为 0 | 当前账号没有未读通知
+    %% @row warn | 请求失败 | 未取得总数，不能把失败当成 0

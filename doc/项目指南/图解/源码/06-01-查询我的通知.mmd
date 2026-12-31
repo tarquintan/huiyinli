@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,12 +31,15 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs *通知列表 | 未读总数 | 批量已读 | 并发更新
     participant B as 浏览器
     participant H as Hono 路由<br/>route.ts
     participant S as 会话模块<br/>Redis
     participant A as 应用层<br/>listNotifications
     participant P as 持久化层<br/>selectNotifications
     participant D as PostgreSQL<br/>notifications
+    %% @stage 识别接收者 | 从登录会话取得用户 ID
     B->>H: GET /api/notifications
     H->>S: getSessionUserId(c)
     Note over H,S: 等待会话结果，通过后才取库
@@ -48,14 +51,18 @@ sequenceDiagram
         H-->>B: 503 · SESSION_UNAVAILABLE
     else 会话有效且数据库可用
         S-->>H: 当前账号的 receiverId
+        %% @stage 读取最近的通知 | 只查询本人的记录
         H->>A: listNotifications(receiverId)
         Note over A,P: module.ts 已注入 db 和查询函数
         A->>P: 传入 receiverId 和 20
         P->>D: 按接收者过滤
         Note over P,D: 创建时间与主键降序<br/>LIMIT 20
+        %% @stage 返回列表 | 没有通知时返回空数组
         D-->>P: 该账号的通知
         P-->>A: results
         A-->>H: 通知列表或空数组
         H-->>B: 200 · data
     end
     Note over B,H: no-store，查询不改变已读状态
+    %% @row ok | 列表有记录 | 最多返回最近 20 条，已读和未读都在其中
+    %% @row ok | 列表为空 | 请求仍然成功，页面可以显示空状态

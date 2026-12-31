@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,37 +31,45 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 设计草案
+    %% @tabs *连接池 | 数据库工厂 | 首次探测 | 复用检查 | 统一连接
     participant E as 消费进程入口<br/>consume-likes.ts
     participant D as 数据库包与实例<br/>Drizzle + Postgres.js
     participant C as 互动消费者<br/>interaction.ts
     participant Q as RabbitMQ<br/>互动队列
-    rect rgb(239,246,255)
+    %% @stage 检查数据库 | 先验证连接，再订阅队列
+    rect rgb(248, 249, 252)
         E->>D: 调用 createDatabase()
         D-->>E: 返回 db
         E->>D: 用 db 执行 SELECT 1
         D-->>E: 返回探测结果
+        %% @warn
         Note over E,Q: 配置或探测失败时释放已有资源并退出。只有探测成功才继续订阅
+        %% @stage 建立订阅 | 收到消息后等待写入结果
         E->>C: consumeInteractions(db)
         C->>Q: 建立订阅
         C-->>E: 返回 stop 和 closed
         Note over E,C: 入口等待 closed，订阅成功后连接池保持打开
     end
-    Q-->>C: 投递互动事件
+    Q->>C: 投递互动事件
     C->>D: 使用传入的 db 保存通知
     alt 写入成功或指定唯一键重复
-    rect rgb(236,250,244)
+    rect rgb(248, 249, 252)
         D-->>C: 返回通知 ID 或 null
-        C->>Q: 正常模式下 ACK，继续消费
+        C-->>Q: 正常模式下 ACK，继续消费
+        %% @warn
         Note over C,Q: 暂停演示模式跳过 ACK，断开后可重投
         E->>C: 收到退出信号时调用 stop
     end
     else 写入失败
-    rect rgb(255,247,231)
+    rect rgb(248, 249, 252)
         D-->>C: 抛出异常
+        %% @warn
         Note over C,Q: 跳过 ACK，开始停止订阅
     end
     end
-    C->>Q: 关闭连接，未确认的消息回队
+    %% @stage 释放连接池 | 等待消息处理结束
+    C--xQ: 关闭连接，未确认的消息回队
     C-->>E: 连接已关且在途处理结束，closed 完成
     E->>D: 等待 db.$client.end()
     D-->>E: 连接池关闭完成，进程退出

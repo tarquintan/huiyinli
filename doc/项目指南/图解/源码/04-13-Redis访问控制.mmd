@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,12 +31,16 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 早期实现
+    %% @tabs 数据库探测 | Redis 探测 | 连接复用 | 并发检查 | *访问控制
     participant A as Mac · Hono / Bun
     participant R as Docker · Redis
     participant C as 容器内 · redis-cli
+    %% @stage 配置 Redis 权限 | 核对两端的环境变量来源
     Note over A,C: 同一份 infra/.env 分别供 Bun 和 Docker Compose 读取
     Note over R: 启动时设置 default 的密码<br/>本课只放行 PING
-    rect rgb(247, 251, 255)
+    %% @stage 在容器内检查权限 | 对比认证前后的命令结果
+    rect rgb(248, 249, 252)
         C->>R: 未认证，直接 PING
         R-->>C: NOAUTH · 需要认证
         C->>R: 提交正确密码，发送 PING
@@ -44,7 +48,8 @@ sequenceDiagram
         C->>R: 已认证，尝试 GET demo:ttl
         R-->>C: NOPERM · 无权读取此键
     end
-    rect rgb(245, 252, 248)
+    %% @stage 从 API 检查连接 | 用新连接验证认证结果
+    rect rgb(248, 249, 252)
         Note over A,R: GET /api/health/redis
         A->>R: 新建连接时，客户端自动认证
         alt 密码正确
@@ -55,5 +60,9 @@ sequenceDiagram
             R-->>A: WRONGPASS · API 返回 503
         end
     end
+    %% @warn
     Note over A,R: 未配置密码时，API 直接返回 503，不发起匿名连接
     Note over A,C: 04-14 和 04-15 增加会话与公开资料权限，仍不允许读取 demo:ttl
+    %% @row warn | NOAUTH | 客户端尚未认证
+    %% @row warn | WRONGPASS | 认证失败，检查账号和密码
+    %% @row warn | NOPERM | 已通过认证，当前权限不允许执行这次读取

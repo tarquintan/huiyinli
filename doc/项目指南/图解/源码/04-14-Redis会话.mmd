@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,10 +31,13 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 用户注册 | 并发注册 | 内存会话 | *Redis 会话
     participant B as 浏览器
     participant A as Hono · API
     participant R as Redis
-    rect rgb(244, 249, 255)
+    %% @stage 登录并写入会话 | 新会话写入成功后再清理旧会话
+    rect rgb(248, 249, 252)
         B->>A: POST /api/auth/login
         Note over A: 查库并校验密码，生成随机 ID
         A->>R: SET 会话键 用户ID EXAT 到期时间
@@ -45,6 +48,7 @@ sequenceDiagram
         end
         A-->>B: 200 · 写入 HttpOnly Cookie
     end
+    %% @stage 重启 API 后查询本人 | 用浏览器保存的会话 ID 查 Redis
     Note over B,R: 只重启 API，Cookie 和 Redis 中的会话仍在
     B->>A: GET /api/users/me，携带 Cookie
     A->>R: GET 会话键
@@ -57,7 +61,10 @@ sequenceDiagram
     else Redis 暂不可用
         A-->>B: 503 · 保留 Cookie，稍后重试
     end
-    rect rgb(245, 252, 248)
+    %% @row warn | 401 会话失效 | 浏览器清理无效 Cookie，需要重新登录
+    %% @row warn | 503 暂时无法验证 | 保留 Cookie，等会话服务恢复后再试
+    %% @stage 退出并清除会话 | 同步清理浏览器和 Redis
+    rect rgb(248, 249, 252)
         B->>A: POST /api/auth/logout
         A->>R: DEL 当前会话键
         R-->>A: 1 或 0

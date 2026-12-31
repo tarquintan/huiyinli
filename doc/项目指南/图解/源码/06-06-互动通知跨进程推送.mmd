@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,16 +31,20 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 双标签页联调
+    %% @tabs 建立连接 | 已读同步 | *跨进程推送 | 开发重载 | 断线补齐
     participant Q as RabbitMQ
     participant C as Bun 进程 1<br/>消费者
     participant P as PostgreSQL
     participant R as Redis<br/>Pub/Sub
     participant H as Bun 进程 2<br/>Hono API
     participant B as 浏览器<br/>小明的两个标签页
+    %% @stage 建立订阅与浏览器连接 | 两个标签页都已登录小明的账号
     H->>R: 单独连接订阅通知频道
     R-->>H: 订阅就绪
     B->>H: 各自 GET /api/events
     H-->>B: 校验会话，登记连接，发送 ready
+    %% @stage 保存通知并确认消息 | 只在首次写入时发布提醒
     Q->>C: 投递小红的点赞或评论
     C->>P: 写入小明的通知
     Note over C,P: 等待写入结果，再决定是否发布
@@ -50,6 +54,7 @@ sequenceDiagram
         alt 发布成功
             R-->>C: 返回订阅连接数（可以是 0）
         else 发布失败
+            %% @warn
             Note over C: 记录警告，保留已入库的通知
         end
         C-->>Q: ACK，不等待浏览器
@@ -58,14 +63,18 @@ sequenceDiagram
         C-->>Q: 跳过发布，仍 ACK
     else 写库失败
         P-->>C: 抛出异常
-        C-->>Q: 不 ACK，关闭连接，消息回队
+        C--xQ: 不 ACK，关闭连接，消息回队
     end
+    %% @stage 转发在线提醒 | 检查每个标签页的会话
     opt API 收到有效提醒（与 ACK 无先后保证）
-        R-->>H: 接收者、通知 ID、事件类型
+        R->>H: 接收者、通知 ID、事件类型
         Note over H: 查本地连接表，逐条复查会话
-        H-->>B: 只向小明推送事件和通知 ID
+        H->>B: 只向小明推送事件和通知 ID
+        %% @stage 刷新未读总数 | 浏览器用控制台示例重新查询
         B->>H: GET /api/notifications/unread
         H->>P: 查询小明的未读数
         P-->>H: 返回最新数量
         H-->>B: 更新两个页面的未读数
     end
+    %% @row ok | 收到提醒 | 以数据库中的最新未读数为准
+    %% @row warn | 错过提醒 | 重连收到 ready 后重新查询，补齐未读总数

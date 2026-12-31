@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,23 +31,28 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 联合唯一键 | *迁移验收 | 查询用户 | 通知入库 | 幂等验收
     participant U as 你的终端<br/>packages/db
     participant K as Drizzle Kit<br/>本地文件
     participant D as PostgreSQL<br/>Docker 容器
-    rect rgb(239,246,255)
+    %% @stage 生成迁移 | 此时只改动本地文件
+    rect rgb(248, 249, 252)
         U->>K: bunx drizzle-kit generate
         K->>K: 将两张表的定义与旧快照对比
         K-->>U: 新增 migration.sql 和 snapshot.json
         Note over U,D: 先审查 SQL。此时数据库仍只有 users 业务表
     end
-    rect rgb(235,249,243)
+    %% @stage 执行迁移 | 建立通知表与约束
+    rect rgb(248, 249, 252)
         U->>K: bunx drizzle-kit migrate
         K->>D: 应用待执行的通知表迁移
         D-->>K: 建表成功，迁移记录增至 2 条
         K-->>U: 迁移完成
     end
+    %% @stage 验证去重 | 回滚测试数据，保留已提交的迁移
     Note over U,D: 切换到 infra，通过容器内的 psql 验证新表
-    rect rgb(255,247,231)
+    rect rgb(248, 249, 252)
         U->>D: BEGIN，开始独立的测试事务
         U->>D: 尝试写入 A、A、B，重复键跳过
         D-->>U: 返回 A 和 B，实际新增 2 行

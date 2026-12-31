@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,15 +31,20 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 当前实现与手动验收
+    %% @tabs 健康查询 | *登录表单 | 会话恢复
     participant F as 浏览器 · LoginForm<br/>TanStack Form
     participant M as LoginPage<br/>useMutation
     participant A as Hono API
     participant P as PostgreSQL
     participant R as Redis
+    %% @stage 提交登录表单 | 请求期间防止重复提交
     Note over F: 浏览器检查必填项
     F->>M: 调用 mutate，提交用户名和密码
+    %% @warn
     Note over F,M: isPending 为真，禁用输入框和提交按钮
     M->>A: POST /api/auth/login
+    %% @stage 验证账号和密码 | 通过后才能创建会话
     alt 请求格式错误
         A-->>M: 400，提示检查输入
     else 格式通过
@@ -49,6 +54,7 @@ sequenceDiagram
         alt 账号或密码不匹配
             A-->>M: 401，显示错误并允许重试
         else 凭据匹配
+            %% @stage 建立登录会话 | 成功后由浏览器保存 Cookie
             A->>R: 写入会话，必要时撤销旧会话
             alt 会话操作失败
                 R-->>A: 不可用
@@ -60,6 +66,7 @@ sequenceDiagram
             end
         end
     end
+    %% @stage 核对当前用户 | 在同一浏览器手动发起查询
     opt 登录成功后手动验收
         Note over F,A: 在同一浏览器、同一站点查询当前用户
         F->>A: GET /api/users/me
@@ -73,3 +80,5 @@ sequenceDiagram
             A-->>F: 401，检查会话
         end
     end
+    %% @row ok | 登录和查询都成功 | 两个响应中的用户 ID 应相同
+    %% @row warn | 登录后查询返回 401 | 检查请求站点是否一致、会话是否仍有效

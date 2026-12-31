@@ -1,14 +1,38 @@
+---
+title: 回音里 · 03　从首屏配色到应用接管
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+  sequence:
+    mirrorActors: false
+    actorMargin: 90
+    width: 158
+    height: 54
+---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 主题偏好 | *首屏配色 | 派生状态 | 语义颜色
     participant H as head 内联脚本
     participant S as localStorage
     participant P as 页面 / html
     participant R as Jotai 与 React
-    Note over H,R: 首屏阶段 · 主模块尚未执行
+    %% @stage 在首屏绘制前设置主题 | 此时 React 尚未加载
     H->>S: 读取 huiyinli:theme
     S-->>H: 返回 JSON 字符串或空值
+    %% @warn
     Note over H,S: 无效值回退 system，按需查询系统配色
     H->>P: 设置 dark 类和 color-scheme
-    Note over H,R: 应用启动 · 接管后续切换
+    %% @stage 由应用接管主题 | 两次读取使用相同的存储键
     R->>S: 初始化 themeAtom，读取同一个键
     S-->>R: 恢复偏好，缺失时使用 system
     R->>P: ThemeProvider 同步配色

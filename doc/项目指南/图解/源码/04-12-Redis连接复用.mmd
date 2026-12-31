@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,16 +31,19 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 本课练习
+    %% @tabs 数据库探测 | Redis 探测 | *连接复用 | 并发检查 | 访问控制
     participant H as Hono · 健康检查
     participant S as redis.ts · 共享客户端
     participant R as Redis 容器
-    rect rgb(244, 249, 255)
-        Note over H,R: 首次访问与后续访问
+    %% @stage 首次访问 | 先保存客户端，再建立连接
+    rect rgb(248, 249, 252)
         H->>S: 请求 A · checkRedis()
         S->>S: 保存客户端 1
         S->>R: 建立连接 1，发送 PING
         R-->>S: PONG
         S-->>H: true · Hono 返回 200
+        %% @stage 再次访问 | 复用连接，仍然要发送 PING
         H->>S: 请求 B · checkRedis()
         S->>R: 复用连接 1，发送 PING
     end
@@ -48,6 +51,7 @@ sequenceDiagram
         R-->>S: PONG
         S-->>H: true · Hono 返回 200
     else 原来已连接，本次 PING 报连接关闭
+        %% @warn
         Note over S,R: ERR_REDIS_CONNECTION_CLOSED
         S->>S: 移除旧引用，取新客户端
         S->>R: 仅重试一次 PING
@@ -60,3 +64,5 @@ sequenceDiagram
     else 等待回复超时等其他错误
         S-->>H: false · Hono 返回 503
     end
+    %% @row ok | 旧连接断开 | 本次 PING 可用新连接重试一次
+    %% @row warn | 其他错误或重试仍失败 | 返回 503，停止本次尝试

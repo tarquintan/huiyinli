@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,33 +31,41 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 双标签页联调
+    %% @tabs 建立连接 | *已读同步 | 跨进程推送 | 开发重载 | 断线补齐
     participant B as 浏览器<br/>小明 A、B
     participant H as Hono<br/>通知路由
     participant D as PostgreSQL
     participant M as 连接表<br/>Map 和 Set
     participant R as Redis<br/>原登录会话
+    %% @stage 更新已读状态 | 小明在标签页 A 操作
     B->>H: A 提交 PATCH /read
     H->>R: 校验本次请求
     R-->>H: 小明的 userId
     H->>D: 只更新本人的未读通知
     Note over H,D: 等待数据库更新成功
     D-->>H: updatedCount
+    %% @stage 查找同一用户的连接 | 有实际更新才发送提示
     alt 更新 0 条
         H-->>B: 200，不触发推送
     else 更新至少 1 条
         H->>M: 仅查小明的 Set
         H-->>B: 返回 200，不等待各连接写完
+        %% @stage 复查每条连接的原会话 | 各标签页独立处理
         Note over M,R: 每条连接独立检查，心跳也会复查
         M->>R: 原会话仍属于小明吗？
         alt 有效，且连接仍然打开
             R-->>M: 与建连时的 userId 一致
-            M-->>B: notifications.read
+            M->>B: notifications.read
             B->>H: 各自 GET /unread
             H-->>B: 当前未读数
         else 会话已失效或暂时无法验证
             R-->>M: 不匹配、缺失或不可用
+            %% @warn
             Note over M: 移除这一条连接
-            M-->>B: session.end，结束该流
+            M->>B: session.end，结束该流
             Note over B: 对应的 EventSource 执行 close()
         end
     end
+    %% @row ok | 收到已读提示 | 重新查询未读总数，无须自行计算差值
+    %% @row warn | 收到会话结束事件 | 关闭对应的事件流，其他有效连接继续接收

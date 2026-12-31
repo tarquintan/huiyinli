@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,19 +31,24 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 当前实现
+    %% @tabs *健康查询 | 登录表单 | 会话恢复
     participant V as React<br/>HealthPage
     participant Q as TanStack Query<br/>缓存键「health」
     participant B as getHealth<br/>业务校验
     participant C as requestJson<br/>HTTP 与 JSON
     participant H as Hono<br/>GET /api/health
+    %% @stage 订阅健康查询 | 相同查询键共享缓存
     V->>Q: useHealth() 订阅
     alt 重新挂载，已有新鲜数据
         Q-->>V: 直接显示缓存
     else 首次查询、过期后重新挂载或手动刷新
+        %% @stage 发送健康请求 | 取消信号一路传给 fetch
         Q->>B: 执行 queryFn，传入 signal
         B->>C: 请求 /api/health，传递 signal
         C->>H: fetch，开发时经 Vite 代理
-        Note over V,Q: 首次加载等待；有旧数据时继续展示
+        Note over V,Q: 首次加载时等待，有旧数据时继续展示
+        %% @stage 检查响应并更新页面 | 先解析 JSON，再校验业务字段
         H-->>C: HTTP 状态和响应体
         alt 2xx 且 JSON 可解析
             C-->>B: 完整的 JSON 对象
@@ -56,6 +61,9 @@ sequenceDiagram
             C-->>B: 请求失败
             B-->>Q: 错误继续交给 Query
         end
-        Q-->>V: 展示最新数据、首次错误或上次数据和刷新提示
+        Q-->>V: 展示最新数据、首次错误<br/>或上次数据和刷新提示
     end
     Note over V,Q: 有数据时 ServerTime 也用 useHealth() 读取同一条缓存
+    %% @row ok | 请求成功 | 状态与服务器时间一起更新
+    %% @row warn | 首次请求失败 | 显示错误，允许手动重试
+    %% @row warn | 刷新失败 | 保留上次数据，提示刷新失败

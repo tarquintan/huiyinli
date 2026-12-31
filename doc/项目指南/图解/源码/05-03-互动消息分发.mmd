@@ -4,19 +4,19 @@ config:
   theme: base
   themeVariables:
     fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
-    actorBkg: '#E9F2FF'
-    actorBorder: '#94B4DE'
-    actorTextColor: '#163B65'
-    actorLineColor: '#A0B5CD'
-    signalColor: '#3D5878'
-    signalTextColor: '#173656'
-    labelBoxBkgColor: '#EFF5FC'
-    labelBoxBorderColor: '#9BB6D7'
-    labelTextColor: '#214C70'
-    noteBkgColor: '#EFF9F5'
-    noteBorderColor: '#99CEB8'
-    noteTextColor: '#195B4D'
-    loopTextColor: '#173959'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
   sequence:
     mirrorActors: false
     diagramMarginX: 28
@@ -31,20 +31,24 @@ config:
     noteFontSize: 16
 ---
 sequenceDiagram
+    %% @context 早期实现
+    %% @tabs 消息路由 | 两种确认 | *互动分发 | 消息重投 | 双终端
     participant P as 生产者<br/>producers/
     participant B as RabbitMQ<br/>huiyinli.events
     participant C as 唯一订阅入口<br/>consumers/interaction.ts
     participant H as 业务处理<br/>handlers/
+    %% @stage 发布和订阅 | 两种事件共用同一队列
     Note over B,C: 同一个队列 notification.interaction，绑定 post.liked 和 post.commented
-    rect rgb(242,247,255)
+    rect rgb(248, 249, 252)
         P->>B: 发布点赞或评论
         B-->>P: 发布确认
         C->>B: 订阅队列，prefetch = 1
-        B-->>C: 投递一条消息，等待 ACK
+        B->>C: 投递一条消息，等待 ACK
     end
+    %% @stage 按事件类型分发 | 等待处理成功后再确认
     C->>C: 解析 JSON，校验事件和路由键
     alt 处理成功
-    rect rgb(239,251,245)
+    rect rgb(248, 249, 252)
         alt post.liked
             C->>H: 调用 like.ts
             H-->>C: 点赞处理完成
@@ -52,12 +56,13 @@ sequenceDiagram
             C->>H: 调用 comment.ts
             H-->>C: 评论处理完成
         end
-        C->>B: 处理成功后手动 ACK
+        C-->>B: 处理成功后手动 ACK
         Note over B,H: 每次投递只调用一个处理函数，只有消费者负责 ACK
     end
     else 校验或处理失败
-    rect rgb(255,246,233)
-        C->>B: 跳过 ACK，关闭连接
+    rect rgb(248, 249, 252)
+        C--xB: 跳过 ACK，关闭连接
+        %% @warn
         Note over B,C: 消息重新入队，排查后再启动消费者
     end
     end
