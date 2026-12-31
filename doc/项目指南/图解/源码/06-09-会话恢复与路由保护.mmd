@@ -1,0 +1,84 @@
+---
+title: 回音里 · 06-09　刷新后如何判断能否进入设置
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#F0F3FA'
+    actorBorder: '#B4C4F4'
+    actorTextColor: '#1C1F23'
+    actorLineColor: '#C9CBCD'
+    signalColor: '#2654AC'
+    signalTextColor: '#1C1F23'
+    labelBoxBkgColor: '#F5F6F7'
+    labelBoxBorderColor: '#D6DAE3'
+    labelTextColor: '#214C96'
+    noteBkgColor: '#F0F3FA'
+    noteBorderColor: '#B4C4F4'
+    noteTextColor: '#1C1F23'
+    loopTextColor: '#1C1F23'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 48
+    messageMargin: 12
+    boxMargin: 12
+    width: 146
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    %% @context 06-09 练习目标
+    %% @tabs 健康查询 | 登录表单 | *会话恢复
+    participant S as 浏览器 · Shell<br/>顶栏或设置路由
+    participant Q as TanStack Query<br/>当前用户缓存
+    participant A as Hono API<br/>会话与资料
+    participant R as Redis<br/>登录会话
+    participant P as PostgreSQL<br/>用户资料
+    %% @stage 刷新后确认身份 | 直接打开 /settings/profile
+    S->>Q: 父路由执行 beforeLoad
+    Q->>A: GET /api/users/me
+    %% @warn
+    Note over S,A: 若有匹配的 Cookie，浏览器会自动携带。设置页面等待结果
+    alt 没有会话 Cookie
+        A-->>Q: 401 · UNAUTHENTICATED
+    else 收到会话 Cookie
+        A->>R: 查会话键
+        alt 会话有效
+            R-->>A: 用户 ID
+            A->>P: 按 ID 查询公开字段
+            P-->>A: 找到当前用户资料
+            Note over A,P: 若账号已删除，撤销会话成功后返回 401
+            A-->>Q: 账号存在，200 · 返回资料
+        else 会话过期或已撤销
+            R-->>A: 找不到会话
+            A-->>Q: 清理 Cookie 并返回 401
+        else Redis 不可用
+            R-->>A: 无法确认会话
+            A-->>Q: 503 · SESSION_UNAVAILABLE
+        end
+    end
+    %% @stage 决定能否进入 | 同一轮只走一个结果
+    Q-->>S: 返回用户、返回 null 或抛出异常
+    %% @row ok | 200 且资料有效 | 进入设置，顶栏与个人资料共用同一份用户数据
+    %% @row warn | 401 UNAUTHENTICATED | 查询结果为 null，设置跳到登录页，公开页保留登录入口
+    %% @row warn | 503 或请求异常 | 不展示设置内容，提示重试，保留浏览器里的会话
+    %% @stage 登录与退出 | 在服务端确认后更新缓存
+    opt 从登录页重新登录
+        S->>A: POST /api/auth/login
+        A-->>S: 登录成功，浏览器接收新 Cookie
+        S->>Q: 移除旧账号或访客缓存
+        Note over S,Q: 返回首页后，顶栏重新查询 /me 获取昵称
+    end
+    opt 已登录用户点击退出
+        S->>A: POST /api/auth/logout
+        A->>R: 撤销当前会话
+        R-->>A: 删除结果
+        A-->>S: 退出成功，清除 Cookie
+        S->>Q: 取消旧查询并写入 null
+        %% @warn
+        Note over S,Q: 若退出请求失败，保留当前状态并显示错误
+    end

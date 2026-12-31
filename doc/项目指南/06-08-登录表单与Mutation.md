@@ -432,4 +432,4 @@ export function LoginForm({ pending, onLogin }: LoginFormProps) {
 
 [FieldLabel](../../packages/ui/src/components/field.tsx) 的三处焦点样式已采用 `has-focus-visible`。这组样式适用于标签直接包住 `Field` 的场景。登录表单里标签和输入框并列，输入框显示自己的焦点环。两种结构都经过键盘测试，详见 [ISSUE-050](10-开发问题记录.md#issue-050fieldlabel-焦点类名提示)。
 
-下一步进入 06-09，将当前用户查询接入 React，处理刷新后恢复会话、更新导航和保护需要登录的路由。
+下一步进入 [06-09 登录状态与路由保护](06-09-登录状态与路由保护.md)，将当前用户查询接入 React，处理刷新后恢复会话、更新导航和保护需要登录的路由。
