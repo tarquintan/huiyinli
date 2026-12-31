@@ -24,6 +24,8 @@
 
 组件、页面、布局的文件名使用 kebab-case（如 `server-time.tsx`），React 组件名使用 PascalCase（如 `ServerTime`）。自定义 Hook 文件统一以 `use-` 开头，例如 `use-health.ts` 导出 `useHealth`。主题样式和动效单独放在 `src/theme/`。保留 TanStack Router 的文件命名约定和自动生成文件名。
 
+前端开发优先复用 `packages/ui` 已有的共享组件。缺少所需基础组件时，按需通过 shadcn CLI 添加到该包。添加前检查已有文件，保留项目定制内容。Shell 通过 `@huiyinli/ui/components/*` 导入，业务逻辑留在应用中。
+
 共享基础组件及其通用扩展放在 `packages/ui/src/components/`。扩展文件按「基础组件名-特定功能」命名，React 导出和属性类型保持相同顺序。例如 `button.tsx` 导出 `Button`，`button-async.tsx` 导出 `ButtonAsync`，属性类型为 `ButtonAsyncProps`。应用负责传入请求状态和事件。
 
 ## 数据库查询结果命名
