@@ -38,7 +38,7 @@
 
 [06-07 TanStack Query 与统一请求](06-07-Query与统一请求.md) 已完成。健康检查已接入 [api-client.ts](../../apps/shell/src/lib/api-client.ts)。后续通知列表和未读数可以复用这个函数。SSE 继续用 EventSource 接收事件。
 
-1. 在 React 中接入登录会话、未读数和一个页面级共享的 EventSource。
+1. [06-08 TanStack Form 登录表单与 useMutation](06-08-登录表单与Mutation.md) 已完成。下一步让 Shell 查询当前用户并在刷新后恢复登录状态，再接入未读数和页面级共享的 EventSource。
 2. Shell 接入后，每次 ready 都用 TanStack Query 重新请求未读数和当前通知页。Jotai 只记录连接状态和临时提示。
 3. 断网时保留已有列表，利用 EventSource 重连。用户主动退出或收到 `session.end` 时调用 `close()`，并清理该账号的缓存。
 

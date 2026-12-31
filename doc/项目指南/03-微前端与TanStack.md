@@ -1,6 +1,6 @@
 # 03 回音里｜微前端与 TanStack 分工
 
-> **当前实现**　[Shell](../../apps/shell/package.json) 已接入 Router、Query、Jotai 和共享 UI。登录和注册页仍为占位页，Form、Table 和远程子应用留待后续。下方的 App 与 queries 示例记录初学时的步骤。已有项目请看[当前文件和请求流程](#当前-shell-与路径别名)。
+> **当前实现**　[Shell](../../apps/shell/package.json) 已接入 Router、Query、Form、Jotai 和共享 UI。[06-08 TanStack Form 登录表单与 useMutation](06-08-登录表单与Mutation.md) 已完成，注册页仍为占位页。Table 和远程子应用留待后续。下方的 App 与 queries 示例记录初学时的步骤。已有项目请看[当前文件和请求流程](#当前-shell-与路径别名)。
 
 ## 把每个库用在合适的页面
 

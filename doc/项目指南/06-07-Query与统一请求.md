@@ -41,6 +41,8 @@ apps/shell/src/
 
 ## 2. 抽出公共 JSON 请求
 
+> 本节保留 06-07 的首次实现。当前错误处理见 [06-08 的请求封装](06-08-登录表单与Mutation.md#21-让页面读到后端提示)，复习时请保留新版代码。
+
 [api-client.ts](../../apps/shell/src/lib/api-client.ts) 使用浏览器自带的 fetch，沿用 [Vite 的 /api 代理](../../apps/shell/vite.config.ts)。
 
 ```ts
@@ -108,7 +110,7 @@ export async function getHealth(
 | `GET /api/notifications/unread` | `result.data.unreadCount`，后续接入               |
 | `GET /api/events`               | 浏览器持续监听事件，事件流不交给 requestJson 解析 |
 
-还有两种容易混淆的 data。业务响应里的 `data` 是 Hono 规定的字段。组件从 `useHealth()` 解构的 `data` 是 Query 保存的查询函数返回值，也就是整个 HealthResponse。未来编写登录表单时再处理 401 的业务错误码和提示，本课的公共函数发生 HTTP 错误时只保留状态码。
+还有两种容易混淆的 data。业务响应里的 `data` 是 Hono 规定的字段。组件从 `useHealth()` 解构的 `data` 是 Query 保存的查询函数返回值，也就是整个 HealthResponse。06-07 阶段 HTTP 错误只显示状态码。06-08 起优先展示后端返回的非空 message，解析不到提示时继续使用状态码。
 
 ## 4. 看懂成功、失败与取消
 
@@ -140,4 +142,4 @@ export async function getHealth(
 - Shell 生产构建使用 Hono 响应样本和可控的本机响应。首次进入后在 30 秒内切回页面，总计只发一次请求。首次收到 502 HTML 时显示 HTTP 状态，刷新失败时保留旧数据。200 但状态异常或时间戳类型错误时，显示「服务状态异常」。慢请求中切回首页后，最后一位订阅者离开，网络请求被取消。
 - 26 次内存模拟调用验证了请求选项、取消信号、顶层与嵌套 JSON、错误状态和解析失败。没有向仓库加入测试脚本。
 
-下一课 06-08 使用 TanStack Form 接入登录表单，再按真实登录接口补充请求体和业务错误处理。
+下一课 [06-08 TanStack Form 登录表单与 useMutation](06-08-登录表单与Mutation.md) 已在登录时提交 JSON，并保留后端允许公开的错误提示。

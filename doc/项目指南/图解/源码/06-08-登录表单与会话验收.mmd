@@ -1,0 +1,75 @@
+---
+title: 回音里 · 06-08　从提交表单到确认登录
+config:
+  theme: base
+  themeVariables:
+    fontFamily: '"PingFang SC", "Helvetica Neue", sans-serif'
+    actorBkg: '#E9F2FF'
+    actorBorder: '#94B4DE'
+    actorTextColor: '#163B65'
+    actorLineColor: '#A0B5CD'
+    signalColor: '#3D5878'
+    signalTextColor: '#173656'
+    labelBoxBkgColor: '#EFF5FC'
+    labelBoxBorderColor: '#9BB6D7'
+    labelTextColor: '#214C70'
+    noteBkgColor: '#EFF9F5'
+    noteBorderColor: '#99CEB8'
+    noteTextColor: '#195B4D'
+    loopTextColor: '#173959'
+  sequence:
+    mirrorActors: false
+    diagramMarginX: 28
+    diagramMarginY: 24
+    actorMargin: 48
+    messageMargin: 12
+    boxMargin: 12
+    width: 146
+    height: 48
+    actorFontSize: 17
+    messageFontSize: 16
+    noteFontSize: 16
+---
+sequenceDiagram
+    participant F as 浏览器 · LoginForm<br/>TanStack Form
+    participant M as LoginPage<br/>useMutation
+    participant A as Hono API
+    participant P as PostgreSQL
+    participant R as Redis
+    Note over F: 浏览器检查必填项
+    F->>M: 调用 mutate，提交用户名和密码
+    Note over F,M: isPending 为真，禁用输入框和提交按钮
+    M->>A: POST /api/auth/login
+    alt 请求格式错误
+        A-->>M: 400，提示检查输入
+    else 格式通过
+        A->>P: 根据用户名查询账号
+        P-->>A: 查询结果
+        Note over A: 等待密码校验
+        alt 账号或密码不匹配
+            A-->>M: 401，显示错误并允许重试
+        else 凭据匹配
+            A->>R: 写入会话，必要时撤销旧会话
+            alt 会话操作失败
+                R-->>A: 不可用
+                A-->>M: 503，停留在登录页
+            else 会话操作成功
+                R-->>A: 成功
+                A-->>M: 200，浏览器接收会话 Cookie
+                M-->>F: 导航到首页
+            end
+        end
+    end
+    opt 登录成功后手动验收
+        Note over F,A: 在同一浏览器、同一站点查询当前用户
+        F->>A: GET /api/users/me
+        A->>R: 查找会话
+        R-->>A: 用户 ID 或会话缺失
+        alt 会话有效
+            A->>P: 查询当前用户的公开资料
+            P-->>A: 用户资料
+            A-->>F: 200，核对两次响应中的用户 ID
+        else 未登录或会话已过期
+            A-->>F: 401，检查会话
+        end
+    end
