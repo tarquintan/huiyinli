@@ -1,3 +1,5 @@
+import { requestJson } from "@/lib/api-client";
+
 export interface HealthResponse {
   success: boolean; // 请求是否成功
   name: string; // 服务名称
@@ -8,17 +10,16 @@ export interface HealthResponse {
 export async function getHealth(
   signal?: AbortSignal, // 接收 TanStack Query 提供的取消信号
 ): Promise<HealthResponse> {
-  const response = await fetch("/api/health", {
+  const result = await requestJson<HealthResponse>("/api/health", {
     signal, // 请求取消时，Fetch 也会停止
   });
 
-  if (!response.ok) {
-    throw new Error(`请求失败：${response.status}`); // HTTP 状态异常
-  }
-
-  const result: HealthResponse = await response.json(); // 解析 JSON 响应
-
-  if (!result.success || result.status !== "healthy") {
+  if (
+    result?.success !== true ||
+    result.status !== "healthy" ||
+    typeof result.name !== "string" ||
+    !Number.isFinite(result.timestamp)
+  ) {
     throw new Error("服务状态异常"); // 业务状态异常
   }
 
