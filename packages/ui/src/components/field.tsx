@@ -9,7 +9,13 @@ function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
     <fieldset
       data-slot="field-set"
       className={cn(
-        "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
+        // 字段纵向排列
+        "flex flex-col gap-4",
+
+        // 直接包含复选框组或单选框组时缩小间距
+        "has-[>[data-slot=checkbox-group]]:gap-3",
+        "has-[>[data-slot=radio-group]]:gap-3",
+
         className,
       )}
       {...props}
@@ -40,7 +46,13 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-group"
       className={cn(
-        "group/field-group @container/field-group flex w-full flex-col gap-5 data-[slot=checkbox-group]:gap-3 *:data-[slot=field-group]:gap-4",
+        // 子字段按当前组的宽度切换布局
+        "group/field-group @container/field-group flex w-full flex-col gap-5",
+
+        // 复选框组与嵌套字段组的间距
+        "data-[slot=checkbox-group]:gap-3",
+        "*:data-[slot=field-group]:gap-4",
+
         className,
       )}
       {...props}
@@ -52,10 +64,26 @@ const fieldVariants = cva("group/field flex w-full gap-2 data-[invalid=true]:tex
   variants: {
     orientation: {
       vertical: "flex-col *:w-full [&>.sr-only]:w-auto",
-      horizontal:
-        "flex-row items-center has-[>[data-slot=field-content]]:items-start *:data-[slot=field-label]:flex-auto has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
-      responsive:
-        "flex-col *:w-full @md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto @md/field-group:has-[>[data-slot=field-content]]:items-start @md/field-group:*:data-[slot=field-label]:flex-auto [&>.sr-only]:w-auto @md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+      horizontal: [
+        // 默认居中，有多行内容时改为顶部对齐
+        "flex-row items-center",
+        "has-[>[data-slot=field-content]]:items-start",
+        "*:data-[slot=field-label]:flex-auto",
+
+        // 让复选框和单选框对齐首行文字
+        "has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+      ],
+      responsive: [
+        // 窄容器纵向排列，字段组达到 md 宽度时切换为横向
+        "flex-col *:w-full",
+        "@md/field-group:flex-row @md/field-group:items-center @md/field-group:*:w-auto",
+
+        // 横向排列时沿用标签和多行内容的对齐规则
+        "@md/field-group:has-[>[data-slot=field-content]]:items-start",
+        "@md/field-group:*:data-[slot=field-label]:flex-auto",
+        "[&>.sr-only]:w-auto",
+        "@md/field-group:has-[>[data-slot=field-content]]:[&>[role=checkbox],[role=radio]]:mt-px",
+      ],
     },
   },
   defaultVariants: {
@@ -94,8 +122,36 @@ function FieldLabel({ className, ...props }: React.ComponentProps<typeof Label>)
     <Label
       data-slot="field-label"
       className={cn(
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug group-data-[disabled=true]/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-lg has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-focus-visible:border-ring has-[>[data-slot=field]]:has-focus-visible:ring-3 has-[>[data-slot=field]]:has-focus-visible:ring-ring/50 *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+        // 基础布局
+        "group/field-label peer/field-label flex w-fit gap-2 leading-snug",
+
+        // 禁用状态
+        "group-data-[disabled=true]/field:opacity-50",
+
+        // 选中状态
+        "has-data-checked:border-primary/30 has-data-checked:bg-primary/5",
+
+        // 标签直接包裹 Field 时显示圆角和边框
+        "has-[>[data-slot=field]]:rounded-lg",
+        "has-[>[data-slot=field]]:border",
+
+        // 内部没有禁用控件时才显示悬浮背景
+        "has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50",
+
+        // 内部控件获得键盘焦点时高亮整个标签
+        "has-[>[data-slot=field]]:has-focus-visible:border-ring",
+        "has-[>[data-slot=field]]:has-focus-visible:ring-3",
+        "has-[>[data-slot=field]]:has-focus-visible:ring-ring/50",
+
+        // 内部间距
+        "*:data-[slot=field]:p-2.5",
+
+        // 深色主题下的选中状态
+        "dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+
+        // 包裹 Field 时占满宽度，子元素纵向排列
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
+
         className,
       )}
       {...props}
@@ -108,7 +164,12 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 text-sm font-medium group-data-[disabled=true]/field:opacity-50",
+        // 标题布局和文字
+        "flex w-fit items-center gap-2 text-sm font-medium",
+
+        // 跟随字段的禁用状态
+        "group-data-[disabled=true]/field:opacity-50",
+
         className,
       )}
       {...props}
@@ -121,9 +182,17 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        // 说明文字与横向布局下的换行
+        "text-left text-sm leading-normal font-normal text-muted-foreground",
+        "group-has-data-horizontal/field:text-balance",
+
+        // 根据前面的标题和当前排列位置调整间距
+        "[[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
+
+        // 说明中的链接
         "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+
         className,
       )}
       {...props}
