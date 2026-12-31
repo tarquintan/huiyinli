@@ -9,7 +9,13 @@ function Separator({ className, orientation = "horizontal", ...props }: Separato
       data-slot="separator"
       orientation={orientation}
       className={cn(
-        "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
+        // 在弹性布局中保持分隔线的厚度
+        "shrink-0 bg-border",
+
+        // 水平时铺满宽度，垂直时跟随容器高度
+        "data-horizontal:h-px data-horizontal:w-full",
+        "data-vertical:w-px data-vertical:self-stretch",
+
         className,
       )}
       {...props}
